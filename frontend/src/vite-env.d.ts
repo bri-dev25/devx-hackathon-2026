@@ -2,7 +2,7 @@
 
 interface ImportMetaEnv {
   readonly CARDANO_NETWORK?: string;
-  readonly DEMETER_API_KEY?: string;
+  readonly VITE_APP_MODE?: string;
 }
 
 interface ImportMeta {

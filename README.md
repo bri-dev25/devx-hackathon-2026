@@ -20,7 +20,9 @@ just test                     # unit tests plus the Yaci devnet end-to-end test
 just frontend                 # UI at http://localhost:5173
 ```
 
-`just frontend` is the one command that starts the UI. It reads `CARDANO_NETWORK` and `DEMETER_API_KEY` from the root `.env`. Copy `off-chain/.env.example` to `off-chain/.env.local` and set `MNEMONIC` there when you submit transactions from the off-chain CLI. The mnemonic is not exposed to the browser.
+`just frontend` is the one command that starts the UI. It reads `CARDANO_NETWORK` from the root `.env` as a public label. It does not read `DEMETER_API_KEY`; the balance comes from the connected wallet. Copy `off-chain/.env.example` to `off-chain/.env.local` and set `MNEMONIC` there when you submit transactions from the off-chain CLI. The mnemonic is not exposed to the browser.
+
+The delivery UI targets Preprod. The three-actor walkthrough uses simulated data and is opt-in: open `http://127.0.0.1:5173/?mode=demo`. That mode is labelled “Modo demo / datos simulados” and is not mixed with a real wallet.
 
 Public preprod needs a [Demeter](https://demeter.run) API key for a Blockfrost port on `cardano-preprod`, and a preprod wallet funded from the [testnet faucet](https://docs.cardano.org/cardano-testnets/tools/faucet). The local Yaci devnet does not need either: `just test` starts one for the integration test, and `just -f devnet/Justfile dev` leaves one running.
 
@@ -92,11 +94,15 @@ just test-integration
 
 ## Frontend
 
-`frontend/` is a Vite + React + TypeScript shell. It connects a CIP-30 wallet, shows the address and the ADA balance on the network named in `.env`, and has three empty views: Desarrolladora, Quien cede, and Quien entra. There is no cession logic in the UI yet.
+`frontend/` is the Vite + React + TypeScript app for the eight MVP flows: wallet login, offers, activation, positions, installment payments, and private cessions. It talks only to `ProtocolSDK` and a `WalletAdapter`. Shared types come from `sdk/types.ts` and `sdk/protocol.ts`.
 
 ```bash
 just frontend
+# simulated three-actor walkthrough
+# http://127.0.0.1:5173/?mode=demo
 ```
+
+Live mode connects a CIP-30 wallet and reads the balance from it. Luis's business SDK is injected in `frontend/src/app/services.ts` (`createLiveProtocolSDK`). Until that SDK is connected, live business calls report that it is unavailable; the demo mode does not replace it silently.
 
 ## Network
 
@@ -125,7 +131,7 @@ Validators are not deployed yet. Addresses and policy IDs below stay empty until
 | `on-chain/validators/` | Luis Utrera | Aiken validators. Replace `giftcard.ak`; the blueprint is produced by `just build`. |
 | `on-chain/lib/` | Luis Utrera | Shared on-chain helpers. |
 | `off-chain/src/` | Luis Utrera | MeshJS transaction builders. Replace the gift-card CLI; keep reading `blueprint/plutus.json` and `.env`. |
-| `frontend/src/` | Brigitte Aponte | UI screens, starting from the three placeholder views. |
+| `frontend/src/` | Brigitte Aponte | UI screens, CIP-30 adapter, and demo SDK. |
 | `spec/` | both | Human-readable protocol spec. Update it in the same change as a validator. `spec/giftcard.md` is the worked example. |
 | `blueprint/plutus.json` | build | Generated. Don't edit it by hand. |
 | `.env` | local only | Gitignored connection seam. Copy from `.env.example`. |

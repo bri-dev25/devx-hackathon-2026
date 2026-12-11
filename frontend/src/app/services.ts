@@ -1,0 +1,45 @@
+import type { ProtocolSDK } from "../../../sdk/protocol";
+import type { WalletAdapter } from "../../../sdk/types";
+
+import { getSharedDemoStore, type DemoStore } from "../demo/store";
+import { MockProtocolSDK } from "../protocol/mockProtocolSdk";
+import { UnavailableProtocolSDK } from "../protocol/unavailableProtocolSdk";
+import { Cip30WalletAdapter } from "../wallet/cip30WalletAdapter";
+import { MockWalletAdapter } from "../wallet/mockWalletAdapter";
+import type { AppMode } from "./mode";
+
+export type AppServices = {
+  mode: AppMode;
+  sdk: ProtocolSDK;
+  wallet: WalletAdapter;
+  /** Present only in demo. Screens never touch it; the shell uses it for the actor switcher. */
+  demo: { store: DemoStore; wallet: MockWalletAdapter } | null;
+};
+
+/**
+ * Single injection point. Demo pairs the mock SDK with the mock wallet.
+ * Live pairs the CIP-30 adapter with Luis's SDK.
+ * Replace `createLiveProtocolSDK` when that SDK is ready — screens stay the same.
+ */
+export function createServices(mode: AppMode): AppServices {
+  if (mode === "demo") {
+    const store = getSharedDemoStore();
+    const wallet = new MockWalletAdapter(store, { latencyMs: 160 });
+    return {
+      mode,
+      sdk: new MockProtocolSDK(store, { latencyMs: 280 }),
+      wallet,
+      demo: { store, wallet },
+    };
+  }
+  return {
+    mode,
+    sdk: createLiveProtocolSDK(),
+    wallet: new Cip30WalletAdapter(),
+    demo: null,
+  };
+}
+
+export function createLiveProtocolSDK(): ProtocolSDK {
+  return new UnavailableProtocolSDK();
+}
