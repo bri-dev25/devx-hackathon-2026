@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { TransactionSession } from "../../../sdk/types";
 
 import { useApp } from "../app/AppContext";
+import { useI18n } from "../i18n/LanguageProvider";
 import { formatTimestamp } from "../lib/dates";
 import { isTerminalTransaction, signatureRole, transactionStatus } from "../lib/status";
 import { AddressValue, Ada, Badge, Banner, Card, ErrorNote, Fingerprint, Money, Row, Rows } from "./ui";
@@ -16,6 +17,7 @@ export function SigningPanel({
   onSession: (session: TransactionSession) => void;
 }) {
   const { sdk, signTx, session: auth } = useApp();
+  const { t } = useI18n();
   const { pending, error, run } = useBusy();
   const [local, setLocal] = useState(session);
   const onSessionRef = useRef(onSession);
@@ -47,57 +49,57 @@ export function SigningPanel({
   const mine = auth ? local.requiredSignatures.find((item) => item.address === auth.address) : undefined;
 
   return (
-    <Card title="Operación">
+    <Card title={t("sign.title")}>
       <div className="status-line">
-        <Badge label={status.label} tone={status.tone} />
-        <span className="muted">Vence {formatTimestamp(local.expiresAt)}</span>
+        <Badge label={t(status.key)} tone={status.tone} />
+        <span className="muted">{t("sign.expires", { when: formatTimestamp(local.expiresAt) })}</span>
       </div>
       {local.status === "CONFIRMED" ? (
-        <Banner tone="good" title="Confirmada">
-          El resultado ya está reflejado. Una operación enviada o firmada no se muestra como exitosa antes de esta confirmación.
+        <Banner tone="good" title={t("sign.confirmed")}>
+          {t("sign.confirmedBody")}
         </Banner>
       ) : null}
       {local.status === "SUBMITTED" ? (
-        <Banner tone="warn" title="Enviada, todavía sin confirmar">
-          La red recibió la operación. El saldo y la titularidad se actualizan solo cuando quede confirmada.
+        <Banner tone="warn" title={t("sign.submitted")}>
+          {t("sign.submittedBody")}
         </Banner>
       ) : null}
       {local.status === "SUBMISSION_UNKNOWN" ? (
-        <Banner tone="warn" title="Envío incierto">
-          No reintentamos esta operación. Seguimos consultando el resultado para no confundirlo con un fallo.
+        <Banner tone="warn" title={t("sign.unknown")}>
+          {t("sign.unknownBody")}
         </Banner>
       ) : null}
       {local.status === "READY" ? (
-        <Banner tone="info" title="Firmas completas">
-          Falta el envío. Todavía no está confirmada.
+        <Banner tone="info" title={t("sign.ready")}>
+          {t("sign.readyBody")}
         </Banner>
       ) : null}
       {local.error ? <ErrorNote error={local.error} /> : null}
       <Review review={local.review} />
-      <h3>Costes de red</h3>
+      <h3>{t("sign.costs")}</h3>
       <Rows>
-        <Row label="Comisión de red">
+        <Row label={t("sign.networkFee")}>
           <Ada lovelace={local.costs.networkFeeLovelace} />
           <small>{local.costs.networkFeeLovelace} lovelace</small>
         </Row>
-        <Row label="ADA adicional reservado">
+        <Row label={t("sign.minAda")}>
           <Ada lovelace={local.costs.additionalMinAdaLovelace} />
           <small>{local.costs.additionalMinAdaLovelace} lovelace</small>
         </Row>
-        <Row label="Garantía de red (colateral)">
+        <Row label={t("sign.collateral")}>
           <Ada lovelace={local.costs.collateralLovelace} />
-          <small>No es una comisión. {local.costs.collateralLovelace} lovelace</small>
+          <small>{t("sign.collateralNote", { amount: local.costs.collateralLovelace })}</small>
         </Row>
-        <Row label="Quien aporta los fondos">
+        <Row label={t("sign.feePayer")}>
           <AddressValue value={local.feePayerAddress} />
         </Row>
       </Rows>
-      <h3>Firmas</h3>
+      <h3>{t("sign.signatures")}</h3>
       <ul className="signatures">
         {local.requiredSignatures.map((item) => (
           <li key={item.paymentKeyHash}>
-            <Badge label={item.signed ? "Firmada" : "Pendiente"} tone={item.signed ? "good" : "warn"} />
-            <span>{signatureRole(item.role)}</span>
+            <Badge label={item.signed ? t("sign.signed") : t("sign.pending")} tone={item.signed ? "good" : "warn"} />
+            <span>{t(signatureRole(item.role))}</span>
             <AddressValue value={item.address} />
           </li>
         ))}
@@ -118,18 +120,16 @@ export function SigningPanel({
             })
           }
         >
-          {pending ? "Firmando…" : "Firmar operación"}
+          {pending ? t("sign.signing") : t("sign.sign")}
         </button>
       ) : (
         <p className="muted">
-          {mine?.signed
-            ? "Tu firma ya está registrada. La operación sigue su curso."
-            : "Esta billetera no tiene una firma pendiente en esta operación."}
+          {mine?.signed ? t("sign.already") : t("sign.none")}
         </p>
       )}
       {local.txHash ? (
         <p className="muted">
-          Referencia de envío: <Fingerprint value={local.txHash} />
+          {t("sign.tx")}: <Fingerprint value={local.txHash} />
         </p>
       ) : null}
     </Card>
@@ -137,22 +137,23 @@ export function SigningPanel({
 }
 
 function Review({ review }: { review: TransactionSession["review"] }) {
+  const { t } = useI18n();
   if (review.kind === "ACTIVATE_POSITION") {
     return (
       <Rows>
-        <Row label="Anticipo">
+        <Row label={t("sign.down")}>
           <Money amount={review.downPayment} asset={review.asset} />
         </Row>
-        <Row label="Saldo después del anticipo">
+        <Row label={t("sign.afterDown")}>
           <Money amount={review.outstandingAfter} asset={review.asset} />
         </Row>
-        <Row label="Huella del acuerdo">
+        <Row label={t("detail.hash")}>
           <Fingerprint value={review.agreementHash} />
         </Row>
-        <Row label="Desarrolladora">
+        <Row label={t("detail.developer")}>
           <AddressValue value={review.developerAddress} />
         </Row>
-        <Row label="Comprador">
+        <Row label={t("offer.buyer")}>
           <AddressValue value={review.buyerAddress} />
         </Row>
       </Rows>
@@ -162,19 +163,19 @@ function Review({ review }: { review: TransactionSession["review"] }) {
     const payment = review.payment;
     return (
       <Rows>
-        <Row label="Cuota">
+        <Row label={t("detail.installment")}>
           {payment.installmentIndex}
         </Row>
-        <Row label="Importe">
+        <Row label={t("detail.amount")}>
           <Money amount={payment.amount} asset={payment.asset} />
         </Row>
-        <Row label="Destinatario">
+        <Row label={t("detail.recipient")}>
           <AddressValue value={payment.recipientAddress} />
         </Row>
-        <Row label="Deuda antes">
+        <Row label={t("detail.before")}>
           <Money amount={payment.outstandingBefore} asset={payment.asset} />
         </Row>
-        <Row label="Deuda después">
+        <Row label={t("detail.after")}>
           <Money amount={payment.outstandingAfter} asset={payment.asset} />
         </Row>
       </Rows>
@@ -183,28 +184,28 @@ function Review({ review }: { review: TransactionSession["review"] }) {
   const quote = review.quote;
   return (
     <Rows>
-      <Row label="Precio de cesión">
+      <Row label={t("sign.transferPrice")}>
         <Money amount={quote.transferPrice} asset={quote.asset} />
       </Row>
-      <Row label="Comisión de la desarrolladora">
+      <Row label={t("transfer.devFee")}>
         <Money amount={quote.developerFee} asset={quote.asset} />
       </Row>
-      <Row label="Neto del cedente">
+      <Row label={t("transfer.sellerNet")}>
         <Money amount={quote.sellerProceeds} asset={quote.asset} />
       </Row>
-      <Row label="Pago del comprador">
+      <Row label={t("transfer.buyerPays")}>
         <Money amount={quote.buyerPayment} asset={quote.asset} />
       </Row>
-      <Row label="Deuda que se mantiene">
+      <Row label={t("transfer.debtStays")}>
         <Money amount={quote.outstandingAmount} asset={quote.asset} />
       </Row>
-      <Row label="Cedente">
+      <Row label={t("transfer.seller")}>
         <AddressValue value={review.sellerAddress} />
       </Row>
-      <Row label="Nuevo comprador">
+      <Row label={t("transfer.newBuyer")}>
         <AddressValue value={review.newBuyerAddress} />
       </Row>
-      <Row label="Desarrolladora">
+      <Row label={t("detail.developer")}>
         <AddressValue value={review.developerAddress} />
       </Row>
     </Rows>

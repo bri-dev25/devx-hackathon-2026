@@ -1,23 +1,27 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 
-import type { PositionSummary } from "../../../sdk/types";
+import type { PositionSummary, TransferRequest } from "../../../sdk/types";
 
 import { useApp } from "../app/AppContext";
-import { formatIsoDate } from "../lib/dates";
-import { positionStatus } from "../lib/status";
-import { Badge, Card, Empty, ErrorNote, Loading, Money, Page, Progress } from "../components/ui";
+import { PropertyCard } from "../components/PropertyCard";
+import { Empty, ErrorNote, Loading, Page } from "../components/ui";
+import { useI18n } from "../i18n/LanguageProvider";
+import { positionNeedsAction, transferNeedsAction } from "../lib/properties";
 
 export function PositionsScreen() {
   const { sdk, session } = useApp();
+  const { t } = useI18n();
   const [positions, setPositions] = useState<PositionSummary[] | null>(null);
+  const [transfers, setTransfers] = useState<TransferRequest[]>([]);
   const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
     let cancelled = false;
-    sdk.getPositions().then(
-      (next) => {
-        if (!cancelled) setPositions(next);
+    Promise.all([sdk.getPositions(), sdk.getTransferRequests()]).then(
+      ([nextPositions, nextTransfers]) => {
+        if (cancelled) return;
+        setPositions(nextPositions);
+        setTransfers(nextTransfers);
       },
       (caught) => {
         if (!cancelled) setError(caught);
@@ -29,50 +33,44 @@ export function PositionsScreen() {
   }, [sdk, session?.userId]);
 
   return (
-    <Page title="Mis posiciones" lede="Solo las posiciones de las que hoy sos titular. El capital abonado no incluye el precio de una cesión.">
+    <Page title={t("positions.title")} lede={t("positions.lede")}>
       <ErrorNote error={error} />
       {positions === null && !error ? <Loading /> : null}
       {positions && positions.length === 0 ? (
-        <Empty title="No tenés posiciones" body="Cuando se confirme una activación a tu nombre, la posición aparece acá." />
+        <Empty title={t("positions.emptyTitle")} body={t("positions.emptyBody")} />
       ) : null}
-      <div className="stack">
-        {positions?.map((position) => {
-          const status = positionStatus(position.status);
+      <div className="property-grid">
+        {positions?.map((position, index) => {
+          const openTransfer = transfers.some(
+            (request) => request.positionId === position.id && transferNeedsAction(request.status),
+          );
+          const needsAction = positionNeedsAction(position, openTransfer);
           return (
-            <Card key={position.id}>
-              <div className="split">
-                <h2>{position.propertyReference}</h2>
-                <Badge label={status.label} tone={status.tone} />
-              </div>
-              <Progress paid={position.paidAmount} total={position.totalPrice} />
-              <div className="metrics">
-                <div>
-                  <span>Capital abonado</span>
-                  <strong>
-                    <Money amount={position.paidAmount} asset={position.asset} />
-                  </strong>
-                </div>
-                <div>
-                  <span>Saldo</span>
-                  <strong>
-                    <Money amount={position.outstandingAmount} asset={position.asset} />
-                  </strong>
-                </div>
-                <div>
-                  <span>Cuotas</span>
-                  <strong>
-                    {position.paidInstallments} de {position.totalInstallments}
-                  </strong>
-                </div>
-                <div>
-                  <span>Próximo vencimiento</span>
-                  <strong>{position.nextInstallment ? formatIsoDate(position.nextInstallment.dueDate) : "—"}</strong>
-                </div>
-              </div>
-              <Link className="button" to={`/positions/${position.id}`}>
-                Ver detalle
-              </Link>
-            </Card>
+            <PropertyCard
+              key={position.id}
+              reference={position.propertyReference}
+              amount={position.paidAmount}
+              amountCaption={t("home.paidCaption")}
+              asset={position.asset}
+              primary={index === 0}
+              href={`/positions/${position.id}`}
+              cta={t("cta.position")}
+              pills={[
+                { label: t("pill.construction") },
+                {
+                  label: t("pill.installments", {
+                    paid: position.paidInstallments,
+                    total: position.totalInstallments,
+                  }),
+                },
+                { label: needsAction ? t("pill.action") : t("pill.upToDate"), tone: needsAction ? "warn" : "good" },
+              ]}
+              progress={{
+                paid: position.paidAmount,
+                total: position.totalPrice,
+                tone: needsAction ? "warn" : "good",
+              }}
+            />
           );
         })}
       </div>

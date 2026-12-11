@@ -5,12 +5,14 @@ import type { TransferRequest } from "../../../sdk/types";
 
 import { useApp } from "../app/AppContext";
 import { useBusy } from "../components/useBusy";
+import { useI18n } from "../i18n/LanguageProvider";
 import { AddressValue, Badge, Card, Empty, ErrorNote, Loading, Money, Page } from "../components/ui";
 import { formatTimestamp } from "../lib/dates";
 import { transferStatus } from "../lib/status";
 
 export function TransfersScreen() {
   const { sdk, session } = useApp();
+  const { t } = useI18n();
   const { pending, error, run } = useBusy();
   const [requests, setRequests] = useState<TransferRequest[] | null>(null);
   const [loadError, setLoadError] = useState<unknown>(null);
@@ -30,12 +32,12 @@ export function TransfersScreen() {
   }, [load, session?.userId]);
 
   return (
-    <Page title="Cesiones" lede="Solicitudes en las que participás. La aprobación administrativa no reemplaza la firma final.">
+    <Page title={t("transfers.title")} lede={t("transfers.lede")}>
       <ErrorNote error={loadError} />
       <ErrorNote error={error} />
       {requests === null && !loadError ? <Loading /> : null}
       {requests && requests.length === 0 ? (
-        <Empty title="No hay cesiones" body="Cuando un titular cree una solicitud y te incluya, vas a verla acá." />
+        <Empty title={t("transfers.emptyTitle")} body={t("transfers.emptyBody")} />
       ) : null}
       <div className="stack">
         {requests?.map((request) => {
@@ -47,19 +49,19 @@ export function TransfersScreen() {
                   <h2>{request.propertyReference}</h2>
                   <p className="muted">{formatTimestamp(request.createdAt)}</p>
                 </div>
-                <Badge label={status.label} tone={status.tone} />
+                <Badge label={t(status.key)} tone={status.tone} />
               </div>
               <p>
                 <Money amount={request.quote.transferPrice} asset={request.quote.asset} />
-                <span className="muted"> · neto </span>
+                <span className="muted"> · {t("transfers.net")} </span>
                 <Money amount={request.quote.sellerProceeds} asset={request.quote.asset} />
               </p>
               <p className="muted">
-                Nuevo comprador <AddressValue value={request.newBuyerAddress} />
+                {t("transfers.buyer")} <AddressValue value={request.newBuyerAddress} />
               </p>
               <div className="button-row">
                 <Link className="button" to={`/transfers/${request.id}`}>
-                  Abrir
+                  {t("transfers.open")}
                 </Link>
                 {request.allowedActions.includes("APPROVE") ? (
                   <button
@@ -71,7 +73,7 @@ export function TransfersScreen() {
                       await load();
                     })}
                   >
-                    Aprobar
+                    {t("transfers.approve")}
                   </button>
                 ) : null}
                 {request.allowedActions.includes("REJECT") ? (
@@ -84,7 +86,7 @@ export function TransfersScreen() {
                       await load();
                     })}
                   >
-                    Rechazar
+                    {t("transfers.reject")}
                   </button>
                 ) : null}
               </div>

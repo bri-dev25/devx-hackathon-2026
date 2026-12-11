@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import type { Position, TransactionSession, TransferRequest } from "../../../sdk/types";
 
 import { useApp } from "../app/AppContext";
+import { useI18n } from "../i18n/LanguageProvider";
 import { SigningPanel } from "../components/SigningPanel";
 import { useBusy } from "../components/useBusy";
 import {
@@ -24,6 +25,7 @@ import { isTerminalTransaction, transferStatus } from "../lib/status";
 export function TransferDetailScreen() {
   const { requestId = "" } = useParams();
   const { sdk, ensureAccount, session: auth } = useApp();
+  const { t } = useI18n();
   const { pending, error, run } = useBusy();
   const [request, setRequest] = useState<TransferRequest | null>(null);
   const [position, setPosition] = useState<Position | null>(null);
@@ -54,7 +56,7 @@ export function TransferDetailScreen() {
 
   if (loadError) {
     return (
-      <Page title="Cesión">
+      <Page title={t("transfer.title")}>
         <ErrorNote error={loadError} />
       </Page>
     );
@@ -64,72 +66,72 @@ export function TransferDetailScreen() {
   const asset = request.quote.asset;
 
   return (
-    <Page title={request.propertyReference} lede="La aceptación, la aprobación y las tres firmas son pasos distintos.">
+    <Page title={request.propertyReference} lede={t("transfer.lede")}>
       <div className="status-line">
-        <Badge label={status.label} tone={status.tone} />
+        <Badge label={t(status.key)} tone={status.tone} />
         <span className="muted">{formatTimestamp(request.createdAt)}</span>
       </div>
-      <Card title="Enlace privado">
+      <Card title={t("transfer.link")}>
         <CopyLink url={request.shareUrl} />
       </Card>
-      <Card title="Autorizaciones">
+      <Card title={t("transfer.approvals")}>
         <ul className="check-list">
           <li>
-            <Badge label={request.buyerAccepted ? "Aceptada" : "Pendiente"} tone={request.buyerAccepted ? "good" : "warn"} />
-            Nuevo comprador acepta el precio y las cuotas
+            <Badge label={request.buyerAccepted ? t("transfer.accepted") : t("transfer.pending")} tone={request.buyerAccepted ? "good" : "warn"} />
+            {t("transfer.buyerAccepts")}
           </li>
           <li>
-            <Badge label={request.developerApproved ? "Aprobada" : "Pendiente de aprobación"} tone={request.developerApproved ? "info" : "warn"} />
-            Desarrolladora aprueba. Esta aprobación no es la firma final.
+            <Badge label={request.developerApproved ? t("transfer.approved") : t("transfer.pendingApproval")} tone={request.developerApproved ? "info" : "warn"} />
+            {t("transfer.developerApproves")}
           </li>
           <li>
             <Badge
-              label={request.status === "COMPLETED" ? "Confirmada" : request.status === "SIGNING" || request.status === "SUBMITTED" ? "En curso" : "Sin iniciar"}
+              label={request.status === "COMPLETED" ? t("transfer.confirmed") : request.status === "SIGNING" || request.status === "SUBMITTED" ? t("transfer.inCourse") : t("transfer.notStarted")}
               tone={request.status === "COMPLETED" ? "good" : "neutral"}
             />
-            Tres firmas sobre la misma operación
+            {t("transfer.threeSigns")}
           </li>
         </ul>
       </Card>
-      <Card title="Liquidación">
+      <Card title={t("transfer.settlement")}>
         <Rows>
-          <Row label="Cedente">
+          <Row label={t("transfer.seller")}>
             <AddressValue value={request.sellerAddress} />
           </Row>
-          <Row label="Nuevo comprador">
+          <Row label={t("transfer.newBuyer")}>
             <AddressValue value={request.newBuyerAddress} />
           </Row>
-          <Row label="Desarrolladora">
+          <Row label={t("detail.developer")}>
             <AddressValue value={request.developerAddress} />
           </Row>
-          <Row label="Precio">
+          <Row label={t("transfer.price")}>
             <Money amount={request.quote.transferPrice} asset={asset} />
           </Row>
-          <Row label="Comisión">
+          <Row label={t("transfer.fee")}>
             <Money amount={request.quote.developerFee} asset={asset} />
           </Row>
-          <Row label="Neto del cedente">
+          <Row label={t("transfer.sellerNet")}>
             <Money amount={request.quote.sellerProceeds} asset={asset} />
           </Row>
-          <Row label="Pago del comprador">
+          <Row label={t("transfer.buyerPays")}>
             <Money amount={request.quote.buyerPayment} asset={asset} />
           </Row>
-          <Row label="Deuda que se mantiene">
+          <Row label={t("transfer.debtStays")}>
             <Money amount={request.quote.outstandingAmount} asset={asset} />
           </Row>
-          <Row label="Capital ya abonado">
+          <Row label={t("transfer.alreadyPaid")}>
             <Money amount={request.quote.paidAmount} asset={asset} />
           </Row>
         </Rows>
       </Card>
-      <Card title="Cuotas que continúan">
+      <Card title={t("transfer.continuing")}>
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>#</th>
-                <th>Vencimiento</th>
-                <th>Importe</th>
+                <th>{t("detail.due")}</th>
+                <th>{t("detail.amount")}</th>
               </tr>
             </thead>
             <tbody>
@@ -147,9 +149,9 @@ export function TransferDetailScreen() {
         </div>
       </Card>
       {position ? (
-        <Card title="Acuerdo original">
+        <Card title={t("transfer.original")}>
           <p>
-            Huella <code className="fingerprint">{position.agreementHash}</code>
+            {t("transfer.fingerprint")} <code className="fingerprint">{position.agreementHash}</code>
           </p>
           <button
             type="button"
@@ -158,37 +160,37 @@ export function TransferDetailScreen() {
               window.open(await sdk.getDocumentUrl(position.document.id), "_blank", "noopener");
             })}
           >
-            Ver documento
+            {t("detail.viewDoc")}
           </button>
           {auth?.address === position.holderAddress ? (
             <Link className="button" to={`/positions/${position.id}`}>
-              Ver posición
+              {t("transfer.viewPosition")}
             </Link>
           ) : null}
         </Card>
       ) : (
-        <p className="muted">El estado actual de la posición no está disponible para esta cuenta. La solicitud histórica sigue visible.</p>
+        <p className="muted">{t("transfer.unavailable")}</p>
       )}
       <ErrorNote error={error} />
       <div className="button-row">
         {request.allowedActions.includes("ACCEPT") ? (
           <button type="button" className="button primary" data-testid="accept-transfer" disabled={pending} onClick={() => void run(async () => setRequest(await sdk.acceptTransfer(request.id)))}>
-            Aceptar cesión
+            {t("transfer.accept")}
           </button>
         ) : null}
         {request.allowedActions.includes("APPROVE") ? (
           <button type="button" className="button primary" data-testid="approve-transfer" disabled={pending} onClick={() => void run(async () => setRequest(await sdk.approveTransfer(request.id)))}>
-            Aprobar
+            {t("transfers.approve")}
           </button>
         ) : null}
         {request.allowedActions.includes("REJECT") ? (
           <button type="button" className="button danger" disabled={pending} onClick={() => void run(async () => setRequest(await sdk.rejectTransfer(request.id)))}>
-            Rechazar
+            {t("transfers.reject")}
           </button>
         ) : null}
         {request.allowedActions.includes("CANCEL") ? (
           <button type="button" className="button" disabled={pending} onClick={() => void run(async () => setRequest(await sdk.cancelTransfer(request.id)))}>
-            Cancelar solicitud
+            {t("transfer.cancel")}
           </button>
         ) : null}
         {request.allowedActions.includes("START_SETTLEMENT") ? (
@@ -209,7 +211,7 @@ export function TransferDetailScreen() {
               })
             }
           >
-            {pending ? "Preparando…" : "Preparar liquidación"}
+            {pending ? t("detail.preparing") : t("transfer.prepare")}
           </button>
         ) : null}
       </div>

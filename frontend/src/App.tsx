@@ -3,7 +3,9 @@ import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { AppProvider, useApp } from "./app/AppContext";
 import { Shell } from "./components/Shell";
 import { Loading, Page } from "./components/ui";
+import { useI18n } from "./i18n/LanguageProvider";
 import { ConnectScreen } from "./screens/ConnectScreen";
+import { HomeScreen } from "./screens/HomeScreen";
 import { OfferDetailScreen } from "./screens/OfferDetailScreen";
 import { OfferFormScreen } from "./screens/OfferFormScreen";
 import { OffersScreen } from "./screens/OffersScreen";
@@ -18,7 +20,7 @@ export function App() {
     <AppProvider>
       <Routes>
         <Route element={<Shell />}>
-          <Route index element={<HomeRedirect />} />
+          <Route index element={<HomeRoute />} />
           <Route path="/connect" element={<ConnectScreen />} />
           <Route element={<Gate />}>
             <Route path="/offers" element={<OffersScreen />} />
@@ -30,7 +32,7 @@ export function App() {
             <Route path="/transfers" element={<TransfersScreen />} />
             <Route path="/transfers/:requestId" element={<TransferDetailScreen />} />
           </Route>
-          <Route path="*" element={<Page title="No encontramos esa página" lede="El enlace no corresponde a una oferta, posición o cesión." />} />
+          <Route path="*" element={<Missing />} />
         </Route>
       </Routes>
     </AppProvider>
@@ -39,13 +41,21 @@ export function App() {
 
 function Gate() {
   const { booting, session } = useApp();
-  if (booting) return <Loading label="Preparando la sesión" />;
+  const { t } = useI18n();
+  if (booting) return <Loading label={t("loading.session")} />;
   if (!session) return <ConnectScreen />;
   return <Outlet />;
 }
 
-function HomeRedirect() {
+function HomeRoute() {
   const { booting, session } = useApp();
-  if (booting) return <Loading label="Preparando la sesión" />;
-  return <Navigate to={session ? "/offers" : "/connect"} replace />;
+  const { t } = useI18n();
+  if (booting) return <Loading label={t("loading.session")} />;
+  if (!session) return <Navigate to="/connect" replace />;
+  return <HomeScreen />;
+}
+
+function Missing() {
+  const { t } = useI18n();
+  return <Page title={t("missing.title")} lede={t("missing.lede")} />;
 }

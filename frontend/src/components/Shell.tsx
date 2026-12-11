@@ -1,48 +1,76 @@
 import { NavLink, Outlet } from "react-router-dom";
 
 import { useApp } from "../app/AppContext";
-import { DemoDock } from "./DemoDock";
+import { useI18n } from "../i18n/LanguageProvider";
+import type { Locale } from "../i18n/messages";
+import { DemoStrip } from "./DemoDock";
 
 const LINKS = [
-  { to: "/offers", label: "Ofertas" },
-  { to: "/positions", label: "Posiciones" },
-  { to: "/transfers", label: "Cesiones" },
-];
+  { to: "/offers", label: "nav.offers" },
+  { to: "/positions", label: "nav.units" },
+  { to: "/transfers", label: "nav.transfers" },
+] as const;
+
+const LOCALES: Locale[] = ["es", "en", "pt"];
 
 export function Shell() {
   const { mode, session, demo } = useApp();
+  const { t, locale, setLocale } = useI18n();
   return (
-    <div className="shell">
-      <aside className="side">
-        <NavLink to={session ? "/offers" : "/connect"} className="brand">
-          <span>Cedo mi pozo</span>
-          <small>Posiciones contractuales</small>
-        </NavLink>
-        <nav className="side-nav" aria-label="Secciones">
-          {LINKS.map((link) => (
-            <NavLink key={link.to} to={link.to}>
-              {link.label}
-            </NavLink>
-          ))}
-          <NavLink to="/connect">Cuenta</NavLink>
-        </nav>
-        {mode === "demo" ? <DemoDock /> : null}
-      </aside>
-      <div className="workspace">
-        {mode === "demo" ? (
-          <p className="demo-banner" data-testid="demo-banner">
-            Modo demo / datos simulados
-          </p>
-        ) : null}
-        <div className="canvas" key={session?.userId ?? "signed-out"}>
-          <Outlet />
+    <div className="app">
+      <div className="chrome">
+        <div className="chrome-inner">
+          <header className="topbar">
+          <NavLink to={session ? "/" : "/connect"} className="brand">
+            <LogoMark />
+            <span>{t("brand")}</span>
+          </NavLink>
+          <div className="lang" role="group" aria-label="ES | EN | PT">
+            {LOCALES.map((code) => (
+              <button
+                key={code}
+                type="button"
+                aria-pressed={locale === code}
+                data-testid={`lang-${code}`}
+                onClick={() => setLocale(code)}
+              >
+                {code.toUpperCase()}
+              </button>
+            ))}
+          </div>
+          </header>
+          <nav className="tabs" aria-label={t("nav.label")}>
+            {LINKS.map((link) => (
+              <NavLink key={link.to} to={link.to}>
+                {t(link.label)}
+              </NavLink>
+            ))}
+            <NavLink to="/connect">{t("nav.account")}</NavLink>
+          </nav>
         </div>
-        <footer className="legal">
-          El identificador de la posición no acredita la propiedad registral del inmueble. La cesión jurídica depende de los
-          acuerdos entre las partes.
-          {demo ? " Los importes de esta vista son tUSD de prueba, no dólares." : null}
-        </footer>
+        {mode === "demo" ? <DemoStrip /> : null}
       </div>
+      <main className="workspace">
+        <div className="frame">
+          <div className="canvas" key={session?.userId ?? "signed-out"}>
+            <Outlet />
+          </div>
+          <footer className="legal">
+            {t("legal")}
+            {demo ? t("legal.demo") : null}
+          </footer>
+        </div>
+      </main>
     </div>
+  );
+}
+
+function LogoMark() {
+  return (
+    <svg className="logo-mark" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <rect width="24" height="24" rx="6" fill="#2775CA" />
+      <path d="M6 17.5V9.2L12 6.2l6 3V17.5" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M9.2 17.5v-4.2h5.6v4.2" fill="none" stroke="#fff" strokeWidth="1.6" />
+    </svg>
   );
 }

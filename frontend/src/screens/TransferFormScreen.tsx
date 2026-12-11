@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import type { Position, TransferQuote } from "../../../sdk/types";
 
 import { useApp } from "../app/AppContext";
+import { useI18n } from "../i18n/LanguageProvider";
 import { useBusy } from "../components/useBusy";
 import { Card, CopyLink, ErrorNote, Loading, Money, Page, Row, Rows } from "../components/ui";
 import { parseMajorUnits } from "../lib/money";
@@ -12,6 +13,7 @@ export function TransferFormScreen() {
   const { positionId = "" } = useParams();
   const navigate = useNavigate();
   const { sdk, mode } = useApp();
+  const { t } = useI18n();
   const { pending, error, run } = useBusy();
   const [position, setPosition] = useState<Position | null>(null);
   const [loadError, setLoadError] = useState<unknown>(null);
@@ -38,7 +40,7 @@ export function TransferFormScreen() {
 
   if (loadError) {
     return (
-      <Page title="Cesión">
+      <Page title={t("transfer.title")}>
         <ErrorNote error={loadError} />
       </Page>
     );
@@ -48,18 +50,18 @@ export function TransferFormScreen() {
 
   return (
     <Page
-      title="Pedir cesión"
-      lede={`${position.propertyReference}. El precio de la cesión no reduce la deuda con la desarrolladora.`}
+      title={t("transfer.askTitle")}
+      lede={t("transfer.askLede", { reference: position.propertyReference })}
     >
-      <Card title="Posición">
+      <Card title={t("transfer.position")}>
         <Rows>
-          <Row label="Deuda que se transfiere">
+          <Row label={t("transfer.debtMoves")}>
             <Money amount={position.outstandingAmount} asset={position.asset} />
           </Row>
-          <Row label="Cuotas pagas">
-            {position.paidInstallments} de {position.totalInstallments}
+          <Row label={t("transfer.paidCount")}>
+            {t("transfer.paidOf", { paid: position.paidInstallments, total: position.totalInstallments })}
           </Row>
-          <Row label="Revisión">{position.revision}</Row>
+          <Row label={t("transfer.revision")}>{position.revision}</Row>
         </Rows>
       </Card>
       <form
@@ -79,9 +81,9 @@ export function TransferFormScreen() {
           });
         }}
       >
-        <Card title="Acuerdo privado">
+        <Card title={t("transfer.private")}>
           <label className="field">
-            Billetera del nuevo comprador
+            {t("transfer.buyerWallet")}
             <input
               value={buyer}
               placeholder={mode === "demo" ? "mock_buyer_b" : "addr_test…"}
@@ -93,7 +95,7 @@ export function TransferFormScreen() {
             />
           </label>
           <label className="field">
-            Precio de cesión ({position.asset.symbol})
+            {t("transfer.askPrice", { symbol: position.asset.symbol })}
             <input
               inputMode="decimal"
               value={price}
@@ -104,33 +106,33 @@ export function TransferFormScreen() {
               required
             />
           </label>
-          {!amount ? <p className="form-error">El precio no es válido para este activo.</p> : null}
+          {!amount ? <p className="form-error">{t("transfer.badPrice")}</p> : null}
           <button className="button" type="submit" disabled={pending || !amount}>
-            {pending ? "Cotizando…" : "Cotizar"}
+            {pending ? t("transfer.quoting") : t("transfer.quote")}
           </button>
         </Card>
       </form>
       {quote ? (
-        <Card title="Liquidación">
+        <Card title={t("transfer.settlement")}>
           <Rows>
-            <Row label="Precio">
+            <Row label={t("transfer.price")}>
               <Money amount={quote.transferPrice} asset={quote.asset} />
             </Row>
-            <Row label="Comisión de la desarrolladora">
+            <Row label={t("transfer.devFee")}>
               <Money amount={quote.developerFee} asset={quote.asset} />
             </Row>
-            <Row label="Neto del cedente">
+            <Row label={t("transfer.sellerNet")}>
               <Money amount={quote.sellerProceeds} asset={quote.asset} />
             </Row>
-            <Row label="Pago del nuevo comprador">
+            <Row label={t("transfer.buyerPayment")}>
               <Money amount={quote.buyerPayment} asset={quote.asset} />
             </Row>
-            <Row label="Deuda que continúa">
+            <Row label={t("transfer.debtContinues")}>
               <Money amount={quote.outstandingAmount} asset={quote.asset} />
             </Row>
-            <Row label="Cuotas restantes">{quote.remainingInstallments.length}</Row>
+            <Row label={t("transfer.remaining")}>{quote.remainingInstallments.length}</Row>
           </Rows>
-          <p className="muted">La comisión de red se muestra aparte, cuando se prepara la operación.</p>
+          <p className="muted">{t("transfer.feeLater")}</p>
           <button
             type="button"
             className="button primary"
@@ -150,18 +152,18 @@ export function TransferFormScreen() {
               })
             }
           >
-            Crear solicitud
+            {t("transfer.create")}
           </button>
         </Card>
       ) : null}
       {createdUrl && createdId ? (
-        <Card title="Enlace privado">
+        <Card title={t("transfer.link")}>
           <CopyLink url={createdUrl} />
           <Link className="button" to={`/transfers/${createdId}`}>
-            Abrir la solicitud
+            {t("transfer.openRequest")}
           </Link>
           <button type="button" className="button ghost" onClick={() => navigate(`/transfers/${createdId}`)}>
-            Continuar
+            {t("transfer.continue")}
           </button>
         </Card>
       ) : null}

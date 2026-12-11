@@ -2,6 +2,8 @@ import { useState, type ReactNode } from "react";
 
 import type { Amount, Asset } from "../../../sdk/types";
 
+import { useI18n } from "../i18n/LanguageProvider";
+import type { MessageKey } from "../i18n/messages";
 import { ADA_DISPLAY, formatAmount, ratioPercent } from "../lib/money";
 import { normalizeError } from "../lib/errors";
 import type { Tone } from "../lib/status";
@@ -91,10 +93,11 @@ export function Fingerprint({ value }: { value: string }) {
   );
 }
 
-export function Loading({ label = "Cargando" }: { label?: string }) {
+export function Loading({ label }: { label?: string }) {
+  const { t } = useI18n();
   return (
     <p className="loading" role="status">
-      {label}
+      {label ?? t("loading")}
     </p>
   );
 }
@@ -109,11 +112,13 @@ export function Empty({ title, body }: { title: string; body: string }) {
 }
 
 export function ErrorNote({ error }: { error: unknown }) {
+  const { t } = useI18n();
   if (!error) return null;
   const info = normalizeError(error);
+  const title = info.code ? t(`error.${info.code}` as MessageKey) : t("error.genericTitle");
   return (
     <div className="banner bad" role="alert">
-      <strong>{info.title}</strong>
+      <strong>{title}</strong>
       <p>{info.message}</p>
       {info.code ? <p className="code">{info.code}</p> : null}
       {info.fieldErrors ? (
@@ -136,16 +141,17 @@ export function Banner({ tone, title, children }: { tone: Tone; title: string; c
   );
 }
 
-export function Progress({ paid, total }: { paid: Amount; total: Amount }) {
+export function Progress({ paid, total, tone = "good" }: { paid: Amount; total: Amount; tone?: "good" | "warn" }) {
+  const { t } = useI18n();
   const value = Math.max(0, Math.min(100, ratioPercent(paid, total)));
   return (
     <div
-      className="progress"
+      className={`progress tone-${tone}`}
       role="progressbar"
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(value)}
-      aria-label="Capital abonado"
+      aria-label={t("progress.aria")}
     >
       <span style={{ width: `${value}%` }} />
     </div>
@@ -153,6 +159,7 @@ export function Progress({ paid, total }: { paid: Amount; total: Amount }) {
 }
 
 export function CopyLink({ url }: { url: string }) {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   const href = absoluteUrl(url);
   return (
@@ -168,7 +175,7 @@ export function CopyLink({ url }: { url: string }) {
           });
         }}
       >
-        {copied ? "Copiado" : "Copiar enlace"}
+        {copied ? t("copied") : t("copy")}
       </button>
     </div>
   );

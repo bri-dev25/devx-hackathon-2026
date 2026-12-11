@@ -4,6 +4,8 @@ import { useNavigate } from "react-router-dom";
 import type { Asset } from "../../../sdk/types";
 
 import { useApp } from "../app/AppContext";
+import { useI18n } from "../i18n/LanguageProvider";
+import type { MessageKey } from "../i18n/messages";
 import { formatIsoDate } from "../lib/dates";
 import { formatAmount, formatFeeBps, parseFeePercent, parseMajorUnits } from "../lib/money";
 import { buildEqualInstallments } from "../lib/schedule";
@@ -12,6 +14,7 @@ import { useBusy } from "../components/useBusy";
 
 export function OfferFormScreen() {
   const { sdk, mode } = useApp();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const { pending, error, run } = useBusy();
   const [assets, setAssets] = useState<Asset[]>([]);
@@ -50,20 +53,22 @@ export function OfferFormScreen() {
   const countNumber = Number(count);
   const schedule = useMemo(() => {
     if (!totalAmount || !downAmount || !Number.isInteger(countNumber)) {
-      return { ok: false as const, message: "Completá precio, anticipo y cantidad de cuotas." };
+      return { ok: false as const, reason: "INCOMPLETE" as const };
     }
-    return buildEqualInstallments({
+    const built = buildEqualInstallments({
       totalPrice: totalAmount,
       downPayment: downAmount,
       count: countNumber,
       firstDueDate: firstDue,
     });
+    if (!built.ok) return { ok: false as const, reason: built.reason };
+    return built;
   }, [countNumber, downAmount, firstDue, totalAmount]);
 
   return (
     <Page
-      title="Nueva oferta"
-      lede="El contrato queda fijo al crearlo. Si cambia un término, cancelá esta oferta y emití otra. tUSD es un activo de prueba, no es USD."
+      title={t("form.title")}
+      lede={t("form.lede")}
     >
       <form
         className="form"
@@ -86,13 +91,13 @@ export function OfferFormScreen() {
           });
         }}
       >
-        <Card title="Términos">
+        <Card title={t("form.terms")}>
           <label className="field">
-            Referencia del inmueble
+            {t("form.reference")}
             <input value={propertyReference} onChange={(event) => setPropertyReference(event.target.value)} required />
           </label>
           <label className="field">
-            Billetera del comprador
+            {t("form.buyer")}
             <input
               value={buyerAddress}
               placeholder={mode === "demo" ? "mock_buyer_a" : "addr_test…"}
@@ -101,7 +106,7 @@ export function OfferFormScreen() {
             />
           </label>
           <label className="field">
-            Activo
+            {t("form.asset")}
             <select value={assetId} onChange={(event) => setAssetId(event.target.value)}>
               {assets.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -112,41 +117,45 @@ export function OfferFormScreen() {
           </label>
           <div className="form-grid">
             <label className="field">
-              Precio total ({asset?.symbol ?? "activo"})
+              {t("form.total", { symbol: asset?.symbol ?? "—" })}
               <input inputMode="decimal" value={total} onChange={(event) => setTotal(event.target.value)} required />
             </label>
             <label className="field">
-              Anticipo
+              {t("form.down")}
               <input inputMode="decimal" value={down} onChange={(event) => setDown(event.target.value)} required />
             </label>
             <label className="field">
-              Cantidad de cuotas
+              {t("form.count")}
               <input inputMode="numeric" min={1} max={120} value={count} onChange={(event) => setCount(event.target.value)} required />
             </label>
             <label className="field">
-              Primera cuota
+              {t("form.firstDue")}
               <input type="date" value={firstDue} onChange={(event) => setFirstDue(event.target.value)} required />
             </label>
             <label className="field">
-              Comisión de cesión (%)
+              {t("form.fee")}
               <input inputMode="decimal" value={fee} onChange={(event) => setFee(event.target.value)} required />
             </label>
           </div>
           <p className="muted">
-            {feeBps === null ? "La comisión admite hasta dos decimales." : `Queda pactada en ${formatFeeBps(feeBps)}.`} Se descuenta del cedente y la cotización del sistema manda.
+            {feeBps === null ? t("form.feeInvalid") : t("form.feeSet", { fee: formatFeeBps(feeBps) })} {t("form.feeNote")}
           </p>
-          {!schedule.ok ? <p className="form-error">{schedule.message}</p> : null}
+          {!schedule.ok ? (
+            <p className="form-error">
+              {schedule.reason === "INCOMPLETE" ? t("form.incomplete") : t(`schedule.${schedule.reason}` as MessageKey)}
+            </p>
+          ) : null}
         </Card>
 
         {schedule.ok && asset ? (
-          <Card title="Cronograma">
+          <Card title={t("form.schedule")}>
             <div className="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>Cuota</th>
-                    <th>Vencimiento</th>
-                    <th>Importe</th>
+                    <th>{t("form.installment")}</th>
+                    <th>{t("detail.due")}</th>
+                    <th>{t("detail.amount")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -163,20 +172,20 @@ export function OfferFormScreen() {
           </Card>
         ) : null}
 
-        <Card title="Documento">
+        <Card title={t("form.document")}>
           <label className="field">
-            Contrato
+            {t("form.contract")}
             <input
               type="file"
               onChange={(event) => setFile(event.target.files?.[0] ?? null)}
               required
             />
           </label>
-          <p className="muted">El archivo queda inmutable. El enlace privado no autoriza a un tercero a verlo.</p>
+          <p className="muted">{t("form.docHint")}</p>
         </Card>
         <ErrorNote error={error} />
         <button className="button primary" type="submit" disabled={pending || !schedule.ok || feeBps === null || !file}>
-          {pending ? "Creando…" : "Crear oferta"}
+          {pending ? t("form.creating") : t("form.create")}
         </button>
       </form>
     </Page>
