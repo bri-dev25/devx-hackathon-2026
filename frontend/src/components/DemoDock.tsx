@@ -1,65 +1,62 @@
 import { DEMO_ACTOR_LIST } from "../demo/actors";
 import { useApp } from "../app/AppContext";
+import { useI18n } from "../i18n/I18nProvider";
 import type { DemoFault } from "../demo/store";
 
-const FAULTS: { id: DemoFault; label: string }[] = [
-  { id: "INSUFFICIENT_FUNDS", label: "Saldo insuficiente" },
-  { id: "TRANSACTION_EXPIRED", label: "Sesión expirada" },
-  { id: "STALE_STATE", label: "Estado desactualizado" },
-  { id: "FORBIDDEN", label: "Acceso prohibido" },
-  { id: "SUBMISSION_UNKNOWN", label: "Envío incierto" },
-];
+const FAULTS: DemoFault[] = ["INSUFFICIENT_FUNDS", "TRANSACTION_EXPIRED", "STALE_STATE", "FORBIDDEN", "SUBMISSION_UNKNOWN"];
 
 export function DemoDock() {
   const { demo, authError } = useApp();
+  const { t, fill } = useI18n();
   if (!demo) return null;
+  const authCopy =
+    authError === "ACCOUNT_CHANGED" ? t.errors.ACCOUNT_CHANGED.message : authError === "DEMO_SWITCH" ? t.demo.switchFailed : authError;
   return (
-    <section className="demo-dock" aria-label="Modo demo / datos simulados">
-      <p className="demo-kicker">Modo demo / datos simulados</p>
-      <div className="actor-list" role="radiogroup" aria-label="Identidad de demostración">
+    <section className="demo-dock" aria-label={t.demo.banner}>
+      <div className="actor-list" role="radiogroup" aria-label={t.demo.roleLabel}>
         {DEMO_ACTOR_LIST.map((actor) => (
           <button
             key={actor.id}
             type="button"
             role="radio"
             aria-checked={actor.id === demo.actorId}
+            title={t.actors[actor.id].hint}
             data-testid={`actor-${actor.id}`}
             disabled={demo.busy}
             onClick={() => void demo.switchActor(actor.id)}
           >
-            <strong>{actor.label}</strong>
-            <span>{actor.hint}</span>
+            <strong>{t.actors[actor.id].name}</strong>
+            <span>{t.actors[actor.id].hint}</span>
           </button>
         ))}
       </div>
-      <p className="muted">Elegir una identidad firma el ingreso de demostración y conserva los contratos ya creados.</p>
-      {authError ? <p className="form-error">{authError}</p> : null}
+      {authCopy ? <p className="form-error">{authCopy}</p> : null}
       <details>
-        <summary>Escenarios de prueba</summary>
+        <summary>{t.demo.scenarios}</summary>
         <div className="faults">
-          {FAULTS.map((item) => (
-            <button key={item.id} type="button" className="button" onClick={() => demo.setFault(item.id)}>
-              {item.label}
+          {FAULTS.map((id) => (
+            <button key={id} type="button" className="button" onClick={() => demo.setFault(id)}>
+              {t.demo.faults[id]}
             </button>
           ))}
           <button type="button" className="button" onClick={() => demo.armSignatureRejection()}>
-            Rechazar la próxima firma
+            {t.demo.reject}
           </button>
           <button type="button" className="button ghost" onClick={() => demo.setFault(null)}>
-            Quitar escenario
+            {t.demo.clear}
           </button>
         </div>
-        {demo.fault ? <p className="muted">Próxima operación: {demo.fault}</p> : null}
-        {demo.rejectArmed ? <p className="muted">La próxima firma se rechaza.</p> : null}
+        {demo.fault ? <p className="muted">{fill(t.demo.next, { code: demo.fault })}</p> : null}
+        {demo.rejectArmed ? <p className="muted">{t.demo.rejectArmed}</p> : null}
+        <div className="dock-actions">
+          <button type="button" className="button" data-testid="reset-demo" onClick={() => void demo.reset()}>
+            {t.demo.reset}
+          </button>
+          <button type="button" className="button ghost" onClick={demo.exitDemo}>
+            {t.demo.exit}
+          </button>
+        </div>
       </details>
-      <div className="dock-actions">
-        <button type="button" className="button" data-testid="reset-demo" onClick={() => void demo.reset()}>
-          Restablecer datos demo
-        </button>
-        <button type="button" className="button ghost" onClick={demo.exitDemo}>
-          Salir del modo demo
-        </button>
-      </div>
     </section>
   );
 }

@@ -1,8 +1,9 @@
-import { Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes, useSearchParams } from "react-router-dom";
 
 import { AppProvider, useApp } from "./app/AppContext";
 import { Shell } from "./components/Shell";
 import { Loading, Page } from "./components/ui";
+import { useI18n } from "./i18n/I18nProvider";
 import { ConnectScreen } from "./screens/ConnectScreen";
 import { OfferDetailScreen } from "./screens/OfferDetailScreen";
 import { OfferFormScreen } from "./screens/OfferFormScreen";
@@ -30,7 +31,7 @@ export function App() {
             <Route path="/transfers" element={<TransfersScreen />} />
             <Route path="/transfers/:requestId" element={<TransferDetailScreen />} />
           </Route>
-          <Route path="*" element={<Page title="No encontramos esa página" lede="El enlace no corresponde a una oferta, posición o cesión." />} />
+          <Route path="*" element={<Missing />} />
         </Route>
       </Routes>
     </AppProvider>
@@ -39,13 +40,21 @@ export function App() {
 
 function Gate() {
   const { booting, session } = useApp();
-  if (booting) return <Loading label="Preparando la sesión" />;
+  const { t } = useI18n();
+  if (booting) return <Loading label={t.common.preparing} />;
   if (!session) return <ConnectScreen />;
   return <Outlet />;
 }
 
 function HomeRedirect() {
   const { booting, session } = useApp();
-  if (booting) return <Loading label="Preparando la sesión" />;
-  return <Navigate to={session ? "/offers" : "/connect"} replace />;
+  const { t } = useI18n();
+  const [params] = useSearchParams();
+  if (booting) return <Loading label={t.common.preparing} />;
+  return <Navigate to={{ pathname: session ? "/offers" : "/connect", search: params.toString() }} replace />;
+}
+
+function Missing() {
+  const { t } = useI18n();
+  return <Page title={t.notFound.title} lede={t.notFound.lede} />;
 }

@@ -1,23 +1,30 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 
-import type { PositionSummary } from "../../../sdk/types";
+import type { PositionSummary, TransferRequest } from "../../../sdk/types";
 
 import { useApp } from "../app/AppContext";
-import { formatIsoDate } from "../lib/dates";
-import { positionStatus } from "../lib/status";
-import { Badge, Card, Empty, ErrorNote, Loading, Money, Page, Progress } from "../components/ui";
+import { actorByAddress } from "../demo/actors";
+import { PropertyCard } from "../components/PropertyCard";
+import { Empty, ErrorNote, Loading, formatMoney } from "../components/ui";
+import { useI18n } from "../i18n/I18nProvider";
+import { isoDateInBuenosAires } from "../lib/dates";
+import { sumAmounts } from "../lib/money";
+import { isOpenTransfer, shortAddress } from "../presentation/propertyLook";
 
 export function PositionsScreen() {
   const { sdk, session } = useApp();
+  const { t, fill, locale } = useI18n();
   const [positions, setPositions] = useState<PositionSummary[] | null>(null);
+  const [transfers, setTransfers] = useState<TransferRequest[]>([]);
   const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
     let cancelled = false;
-    sdk.getPositions().then(
-      (next) => {
-        if (!cancelled) setPositions(next);
+    Promise.all([sdk.getPositions(), sdk.getTransferRequests().catch(() => [] as TransferRequest[])]).then(
+      ([next, requests]) => {
+        if (cancelled) return;
+        setPositions(next);
+        setTransfers(requests);
       },
       (caught) => {
         if (!cancelled) setError(caught);
@@ -28,54 +35,63 @@ export function PositionsScreen() {
     };
   }, [sdk, session?.userId]);
 
+  const actor = session ? actorByAddress(session.address) : undefined;
+  const eyebrow = actor?.id === "mock_developer"
+    ? t.actors.mock_developer.name
+    : fill(t.positions.eyebrow, {
+        who: actor ? t.actors[actor.id].name.replace(/^Comprador /, "") : session ? shortAddress(session.address) : "",
+      });
+  const total = positions && positions.length > 0 ? sumAmounts(positions.map((item) => item.paidAmount)) : null;
+  const today = isoDateInBuenosAires(Date.now());
+
   return (
-    <Page title="Mis posiciones" lede="Solo las posiciones de las que hoy sos titular. El capital abonado no incluye el precio de una cesión.">
+    <section className="page">
+      <header className="page-head">
+        <div>
+          <p className="eyebrow">{eyebrow}</p>
+          <h1>{t.positions.title}</h1>
+          {total && positions?.[0] ? (
+            <p className="lede">{fill(t.positions.capital, { amount: formatMoney(total, positions[0].asset, locale) })}</p>
+          ) : null}
+        </div>
+      </header>
       <ErrorNote error={error} />
       {positions === null && !error ? <Loading /> : null}
-      {positions && positions.length === 0 ? (
-        <Empty title="No tenés posiciones" body="Cuando se confirme una activación a tu nombre, la posición aparece acá." />
-      ) : null}
-      <div className="stack">
+      {positions && positions.length === 0 ? <Empty title={t.positions.emptyTitle} body={t.positions.emptyBody} /> : null}
+      <div className="property-grid">
         {positions?.map((position) => {
-          const status = positionStatus(position.status);
+          const developer = actorByAddress(position.developerAddress);
+          const transferActive = transfers.some((request) => request.positionId === position.id && isOpenTransfer(request.status));
+          const overdue =
+            position.nextInstallment?.status === "OVERDUE" ||
+            (position.nextInstallment?.status === "PENDING" && position.nextInstallment.dueDate < today);
+          const right = transferActive
+            ? { label: t.pills.transfer, tone: "warn" as const }
+            : position.status === "PAID_OFF"
+              ? { label: t.pills.paidOff, tone: "good" as const }
+              : overdue
+                ? { label: t.pills.overdue, tone: "warn" as const }
+                : { label: t.pills.current, tone: "good" as const };
           return (
-            <Card key={position.id}>
-              <div className="split">
-                <h2>{position.propertyReference}</h2>
-                <Badge label={status.label} tone={status.tone} />
-              </div>
-              <Progress paid={position.paidAmount} total={position.totalPrice} />
-              <div className="metrics">
-                <div>
-                  <span>Capital abonado</span>
-                  <strong>
-                    <Money amount={position.paidAmount} asset={position.asset} />
-                  </strong>
-                </div>
-                <div>
-                  <span>Saldo</span>
-                  <strong>
-                    <Money amount={position.outstandingAmount} asset={position.asset} />
-                  </strong>
-                </div>
-                <div>
-                  <span>Cuotas</span>
-                  <strong>
-                    {position.paidInstallments} de {position.totalInstallments}
-                  </strong>
-                </div>
-                <div>
-                  <span>Próximo vencimiento</span>
-                  <strong>{position.nextInstallment ? formatIsoDate(position.nextInstallment.dueDate) : "—"}</strong>
-                </div>
-              </div>
-              <Link className="button" to={`/positions/${position.id}`}>
-                Ver detalle
-              </Link>
-            </Card>
+            <PropertyCard
+              key={position.id}
+              reference={position.propertyReference}
+              asset={position.asset}
+              paidAmount={position.paidAmount}
+              totalPrice={position.totalPrice}
+              paidInstallments={position.paidInstallments}
+              totalInstallments={position.totalInstallments}
+              nextDue={position.nextInstallment?.dueDate ?? null}
+              developerName={developer ? t.actors[developer.id].name : shortAddress(position.developerAddress)}
+              leftPill={position.paidInstallments === 0 ? t.pills.offPlan : t.pills.building}
+              rightPill={right.label}
+              rightTone={right.tone}
+              href={`/positions/${position.id}`}
+              actionLabel={t.positions.view}
+            />
           );
         })}
       </div>
-    </Page>
+    </section>
   );
 }

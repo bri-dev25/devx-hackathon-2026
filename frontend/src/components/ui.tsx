@@ -1,17 +1,20 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import type { Amount, Asset } from "../../../sdk/types";
 
-import { ADA_DISPLAY, formatAmount, ratioPercent } from "../lib/money";
+import { useI18n } from "../i18n/I18nProvider";
+import { ADA_DISPLAY, formatAmountForLocale, ratioPercent } from "../lib/money";
 import { normalizeError } from "../lib/errors";
 import type { Tone } from "../lib/status";
 
 export function Page({
+  eyebrow,
   title,
   lede,
   actions,
   children,
 }: {
+  eyebrow?: string;
   title: string;
   lede?: string;
   actions?: ReactNode;
@@ -21,6 +24,7 @@ export function Page({
     <section className="page">
       <header className="page-head">
         <div>
+          {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
           <h1>{title}</h1>
           {lede ? <p className="lede">{lede}</p> : null}
         </div>
@@ -33,9 +37,9 @@ export function Page({
 
 export function Card({ title, children, action }: { title?: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <section className="card">
+    <section className="section">
       {title ? (
-        <header className="card-head">
+        <header className="section-head">
           <h2>{title}</h2>
           {action}
         </header>
@@ -53,10 +57,15 @@ export function Badge({ label, tone }: { label: string; tone: Tone }) {
   );
 }
 
+export function formatMoney(amount: Amount, asset: Pick<Asset, "symbol" | "decimals">, locale: "es" | "en" | "pt"): string {
+  return `${formatAmountForLocale(amount, asset.decimals, locale)} ${asset.symbol}`;
+}
+
 export function Money({ amount, asset }: { amount: Amount; asset: Pick<Asset, "symbol" | "decimals"> }) {
+  const { locale } = useI18n();
   return (
     <span className="money">
-      <span className="money-value">{formatAmount(amount, asset.decimals)}</span>{" "}
+      <span className="money-value">{formatAmountForLocale(amount, asset.decimals, locale)}</span>{" "}
       <span className="money-symbol">{asset.symbol}</span>
     </span>
   );
@@ -91,10 +100,11 @@ export function Fingerprint({ value }: { value: string }) {
   );
 }
 
-export function Loading({ label = "Cargando" }: { label?: string }) {
+export function Loading({ label }: { label?: string }) {
+  const { t } = useI18n();
   return (
     <p className="loading" role="status">
-      {label}
+      {label ?? t.common.loading}
     </p>
   );
 }
@@ -109,13 +119,14 @@ export function Empty({ title, body }: { title: string; body: string }) {
 }
 
 export function ErrorNote({ error }: { error: unknown }) {
+  const { t } = useI18n();
   if (!error) return null;
   const info = normalizeError(error);
+  const copy = info.code ? t.errors[info.code] : t.errors.UNKNOWN;
   return (
     <div className="banner bad" role="alert">
-      <strong>{info.title}</strong>
-      <p>{info.message}</p>
-      {info.code ? <p className="code">{info.code}</p> : null}
+      <strong>{copy.title}</strong>
+      <p>{copy.message}</p>
       {info.fieldErrors ? (
         <ul>
           {Object.entries(info.fieldErrors).map(([field, message]) => (
@@ -153,6 +164,7 @@ export function Progress({ paid, total }: { paid: Amount; total: Amount }) {
 }
 
 export function CopyLink({ url }: { url: string }) {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   const href = absoluteUrl(url);
   return (
@@ -168,8 +180,38 @@ export function CopyLink({ url }: { url: string }) {
           });
         }}
       >
-        {copied ? "Copiado" : "Copiar enlace"}
+        {copied ? t.common.copied : t.common.copy}
       </button>
+    </div>
+  );
+}
+
+export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const { t } = useI18n();
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div className="modal-backdrop" role="presentation" onClick={onClose}>
+      <div
+        className="modal-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="section-head">
+          <h2>{title}</h2>
+          <button type="button" className="button ghost" onClick={onClose}>
+            {t.common.close}
+          </button>
+        </div>
+        {children}
+      </div>
     </div>
   );
 }
