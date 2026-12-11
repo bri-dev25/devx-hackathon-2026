@@ -4,26 +4,34 @@ import { Link, useParams } from "react-router-dom";
 import type { Position, TransactionSession, TransferRequest } from "../../../sdk/types";
 
 import { useApp } from "../app/AppContext";
+import { actorByAddress } from "../demo/actors";
+import { shortAddress } from "../presentation/propertyLook";
 import { SigningPanel } from "../components/SigningPanel";
 import { useBusy } from "../components/useBusy";
-import {
-  AddressValue,
-  Badge,
-  Card,
-  CopyLink,
-  ErrorNote,
-  Loading,
-  Money,
-  Page,
-  Row,
-  Rows,
-} from "../components/ui";
-import { formatIsoDate, formatTimestamp } from "../lib/dates";
-import { isTerminalTransaction, transferStatus } from "../lib/status";
+import { CopyLink, ErrorNote, Loading, formatMoney } from "../components/ui";
+import { useI18n } from "../i18n/I18nProvider";
+import { formatIsoDate } from "../lib/dates";
+import { isTerminalTransaction } from "../lib/status";
+
+const SIGN_ORDER = ["SELLER", "DEVELOPER", "BUYER"] as const;
+
+function Party({ label, address }: { label: string; address: string }) {
+  const { t } = useI18n();
+  const actor = actorByAddress(address);
+  return (
+    <p>
+      <span className="party">
+      {label}: <strong>{actor ? t.actors[actor.id].name : shortAddress(address)}</strong>
+      <small className="mono">{address}</small>
+      </span>
+    </p>
+  );
+}
 
 export function TransferDetailScreen() {
   const { requestId = "" } = useParams();
   const { sdk, ensureAccount, session: auth } = useApp();
+  const { t, fill, locale } = useI18n();
   const { pending, error, run } = useBusy();
   const [request, setRequest] = useState<TransferRequest | null>(null);
   const [position, setPosition] = useState<Position | null>(null);
@@ -54,147 +62,179 @@ export function TransferDetailScreen() {
 
   if (loadError) {
     return (
-      <Page title="Cesión">
+      <section className="page">
+        <h1>{t.transfer.title}</h1>
         <ErrorNote error={loadError} />
-      </Page>
+      </section>
     );
   }
   if (!request) return <Loading />;
-  const status = transferStatus(request.status);
   const asset = request.quote.asset;
+  const amount = formatMoney(request.quote.buyerPayment, asset, locale);
+  const signatures = [...(tx?.requiredSignatures ?? [])].sort(
+    (left, right) => SIGN_ORDER.indexOf(left.role) - SIGN_ORDER.indexOf(right.role),
+  );
+  const checklist = signatures.length
+    ? signatures
+    : SIGN_ORDER.map((role) => ({
+        role,
+        signed: false,
+        address: role === "SELLER" ? request.sellerAddress : role === "DEVELOPER" ? request.developerAddress : request.newBuyerAddress,
+        paymentKeyHash: role,
+      }));
 
   return (
-    <Page title={request.propertyReference} lede="La aceptación, la aprobación y las tres firmas son pasos distintos.">
-      <div className="status-line">
-        <Badge label={status.label} tone={status.tone} />
-        <span className="muted">{formatTimestamp(request.createdAt)}</span>
-      </div>
-      <Card title="Enlace privado">
-        <CopyLink url={request.shareUrl} />
-      </Card>
-      <Card title="Autorizaciones">
+    <section className="page">
+      {request.developerApproved ? <p className="chip good">{t.transfer.approved}</p> : <p className="chip warn">{t.status.transfer[request.status]}</p>}
+      <header className="page-head">
+        <div>
+          <h1>{t.transfer.title}</h1>
+          <p className="lede">{request.propertyReference}</p>
+        </div>
+      </header>
+
+      <section className="section">
+        <h2>{t.transfer.deliver}</h2>
+        <p>
+          {t.transfer.paid}: {formatMoney(request.quote.paidAmount, asset, locale)}
+        </p>
+        <p>
+          {t.transfer.debt}: {formatMoney(request.quote.outstandingAmount, asset, locale)}
+        </p>
+        <Party label={t.transfers.seller} address={request.sellerAddress} />
+      </section>
+      <section className="section">
+        <h2>{t.transfer.pay}</h2>
+        <p className="paid-figure">
+          <strong className="display-num">{formatMoney(request.quote.buyerPayment, asset, locale)}</strong>
+        </p>
+        <Party label={t.transfers.buyer} address={request.newBuyerAddress} />
+      </section>
+      <section className="section">
+        <h2>{t.transfer.commission}</h2>
+        <p className="display-num">{formatMoney(request.quote.developerFee, asset, locale)}</p>
+        <p className="muted">{t.transfer.autoFee}</p>
+        <p className="muted">
+          {t.transfer.net}: {formatMoney(request.quote.sellerProceeds, asset, locale)}
+        </p>
+      </section>
+
+      <section className="section">
+        <h2>{t.transfer.signs}</h2>
         <ul className="check-list">
-          <li>
-            <Badge label={request.buyerAccepted ? "Aceptada" : "Pendiente"} tone={request.buyerAccepted ? "good" : "warn"} />
-            Nuevo comprador acepta el precio y las cuotas
-          </li>
-          <li>
-            <Badge label={request.developerApproved ? "Aprobada" : "Pendiente de aprobación"} tone={request.developerApproved ? "info" : "warn"} />
-            Desarrolladora aprueba. Esta aprobación no es la firma final.
-          </li>
-          <li>
-            <Badge
-              label={request.status === "COMPLETED" ? "Confirmada" : request.status === "SIGNING" || request.status === "SUBMITTED" ? "En curso" : "Sin iniciar"}
-              tone={request.status === "COMPLETED" ? "good" : "neutral"}
-            />
-            Tres firmas sobre la misma operación
-          </li>
+          {checklist.map((item) => (
+            <li key={item.paymentKeyHash}>
+              <span className={item.signed ? "check on" : "check"} aria-hidden="true">
+                {item.signed ? "✓" : ""}
+              </span>
+              <span>{t.status.role[item.role]}</span>
+              <span className="muted">{item.signed ? t.signing.signed : t.signing.pending}</span>
+            </li>
+          ))}
         </ul>
-      </Card>
-      <Card title="Liquidación">
-        <Rows>
-          <Row label="Cedente">
-            <AddressValue value={request.sellerAddress} />
-          </Row>
-          <Row label="Nuevo comprador">
-            <AddressValue value={request.newBuyerAddress} />
-          </Row>
-          <Row label="Desarrolladora">
-            <AddressValue value={request.developerAddress} />
-          </Row>
-          <Row label="Precio">
-            <Money amount={request.quote.transferPrice} asset={asset} />
-          </Row>
-          <Row label="Comisión">
-            <Money amount={request.quote.developerFee} asset={asset} />
-          </Row>
-          <Row label="Neto del cedente">
-            <Money amount={request.quote.sellerProceeds} asset={asset} />
-          </Row>
-          <Row label="Pago del comprador">
-            <Money amount={request.quote.buyerPayment} asset={asset} />
-          </Row>
-          <Row label="Deuda que se mantiene">
-            <Money amount={request.quote.outstandingAmount} asset={asset} />
-          </Row>
-          <Row label="Capital ya abonado">
-            <Money amount={request.quote.paidAmount} asset={asset} />
-          </Row>
-        </Rows>
-      </Card>
-      <Card title="Cuotas que continúan">
+      </section>
+
+      <section className="section">
+        <details>
+          <summary>
+            <h2>{t.transfer.continues}</h2>
+          </summary>
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>#</th>
-                <th>Vencimiento</th>
-                <th>Importe</th>
+                <th>{t.transfer.due}</th>
+                <th>{t.transfer.amount}</th>
               </tr>
             </thead>
             <tbody>
               {request.quote.remainingInstallments.map((installment) => (
                 <tr key={installment.index}>
                   <td>{installment.index}</td>
-                  <td>{formatIsoDate(installment.dueDate)}</td>
-                  <td>
-                    <Money amount={installment.amount} asset={asset} />
-                  </td>
+                  <td>{formatIsoDate(installment.dueDate, locale)}</td>
+                  <td>{formatMoney(installment.amount, asset, locale)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      </Card>
+        </details>
+      </section>
+
+      <section className="section">
+        <h2>{t.transfer.link}</h2>
+        <CopyLink url={request.shareUrl} />
+        <p className="muted">{t.transfer.linkHint}</p>
+      </section>
+
       {position ? (
-        <Card title="Acuerdo original">
-          <p>
-            Huella <code className="fingerprint">{position.agreementHash}</code>
-          </p>
-          <button
-            type="button"
-            className="button"
-            onClick={() => void run(async () => {
-              window.open(await sdk.getDocumentUrl(position.document.id), "_blank", "noopener");
-            })}
-          >
-            Ver documento
-          </button>
-          {auth?.address === position.holderAddress ? (
-            <Link className="button" to={`/positions/${position.id}`}>
-              Ver posición
-            </Link>
-          ) : null}
-        </Card>
+        <section className="section">
+          <h2>{t.transfer.original}</h2>
+          <p className="mono">{position.agreementHash}</p>
+          <div className="button-row">
+            <button
+              type="button"
+              className="button"
+              onClick={() =>
+                void run(async () => {
+                  window.open(await sdk.getDocumentUrl(position.document.id), "_blank", "noopener");
+                })
+              }
+            >
+              {t.transfer.viewDoc}
+            </button>
+            {auth?.address === position.holderAddress ? (
+              <Link className="button" to={`/positions/${position.id}`}>
+                {t.transfer.viewPosition}
+              </Link>
+            ) : null}
+          </div>
+        </section>
       ) : (
-        <p className="muted">El estado actual de la posición no está disponible para esta cuenta. La solicitud histórica sigue visible.</p>
+        <p className="muted">{t.transfer.noPosition}</p>
       )}
+
       <ErrorNote error={error} />
       <div className="button-row">
         {request.allowedActions.includes("ACCEPT") ? (
-          <button type="button" className="button primary" data-testid="accept-transfer" disabled={pending} onClick={() => void run(async () => setRequest(await sdk.acceptTransfer(request.id)))}>
-            Aceptar cesión
-          </button>
-        ) : null}
-        {request.allowedActions.includes("APPROVE") ? (
-          <button type="button" className="button primary" data-testid="approve-transfer" disabled={pending} onClick={() => void run(async () => setRequest(await sdk.approveTransfer(request.id)))}>
-            Aprobar
+          <button
+            type="button"
+            className="button primary block"
+            data-testid="accept-transfer"
+            disabled={pending}
+            onClick={() => void run(async () => setRequest(await sdk.acceptTransfer(request.id)))}
+          >
+            {t.transfer.accept}
           </button>
         ) : null}
         {request.allowedActions.includes("REJECT") ? (
-          <button type="button" className="button danger" disabled={pending} onClick={() => void run(async () => setRequest(await sdk.rejectTransfer(request.id)))}>
-            Rechazar
+          <button type="button" className="button" disabled={pending} onClick={() => void run(async () => setRequest(await sdk.rejectTransfer(request.id)))}>
+            {t.transfer.reject}
+          </button>
+        ) : null}
+        {request.allowedActions.includes("APPROVE") ? (
+          <button
+            type="button"
+            className="button primary"
+            data-testid="approve-transfer"
+            disabled={pending}
+            onClick={() => void run(async () => setRequest(await sdk.approveTransfer(request.id)))}
+          >
+            {t.transfer.approve}
           </button>
         ) : null}
         {request.allowedActions.includes("CANCEL") ? (
           <button type="button" className="button" disabled={pending} onClick={() => void run(async () => setRequest(await sdk.cancelTransfer(request.id)))}>
-            Cancelar solicitud
+            {t.transfer.cancel}
           </button>
         ) : null}
-        {request.allowedActions.includes("START_SETTLEMENT") ? (
+      </div>
+      {request.allowedActions.includes("START_SETTLEMENT") ? (
+        <div className="pay-bar">
           <button
             type="button"
-            className="button primary"
+            className="button primary block"
             data-testid="start-settlement"
             disabled={pending}
             onClick={() =>
@@ -209,19 +249,20 @@ export function TransferDetailScreen() {
               })
             }
           >
-            {pending ? "Preparando…" : "Preparar liquidación"}
+            {pending ? t.transfer.preparing : fill(t.transfer.close, { amount })}
           </button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
       {tx ? (
         <SigningPanel
           session={tx}
+          signLabel={fill(t.transfer.signClose, { amount })}
           onSession={(next) => {
             setTx(next);
             if (isTerminalTransaction(next.status)) void load().catch((caught) => setLoadError(caught));
           }}
         />
       ) : null}
-    </Page>
+    </section>
   );
 }

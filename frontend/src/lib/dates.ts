@@ -28,16 +28,48 @@ export function addMonths(isoDate: string, months: number): string {
   return new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth(), clamped)).toISOString().slice(0, 10);
 }
 
-export function formatIsoDate(isoDate: string): string {
-  if (!isIsoDate(isoDate)) return isoDate;
-  const [year, month, day] = isoDate.split("-");
-  return `${day}/${month}/${year}`;
+export type DateLocale = "es" | "en" | "pt";
+
+function dateTag(locale: DateLocale): string {
+  if (locale === "en") return "en-US";
+  if (locale === "pt") return "pt-BR";
+  return "es-AR";
 }
 
-export function formatTimestamp(iso: string): string {
+export function formatIsoDate(isoDate: string, locale: DateLocale = "es"): string {
+  if (!isIsoDate(isoDate)) return isoDate;
+  const [year, month, day] = isoDate.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (locale === "en") {
+    return new Intl.DateTimeFormat("en-US", {
+      timeZone: "UTC",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    }).format(date);
+  }
+  return new Intl.DateTimeFormat(dateTag(locale), {
+    timeZone: "UTC",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(date);
+}
+
+export function formatMonthYear(isoDate: string, locale: DateLocale = "es"): string {
+  if (!isIsoDate(isoDate)) return isoDate;
+  const [year, month, day] = isoDate.split("-").map(Number);
+  return new Intl.DateTimeFormat(dateTag(locale), {
+    timeZone: "UTC",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(Date.UTC(year, month - 1, day)));
+}
+
+export function formatTimestamp(iso: string, locale: DateLocale = "es"): string {
   const ms = Date.parse(iso);
   if (Number.isNaN(ms)) return iso;
-  return new Intl.DateTimeFormat("es-AR", {
+  return new Intl.DateTimeFormat(dateTag(locale), {
     timeZone: BUENOS_AIRES,
     dateStyle: "short",
     timeStyle: "short",

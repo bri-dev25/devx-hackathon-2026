@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" role="img">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#DCEEFF"/>
+      <stop offset="100%" stop-color="#EDF1FC"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="480" fill="url(#sky)"/>
+  <rect x="0" y="386" width="800" height="94" fill="#E4EDF8"/>
+  <rect x="250" y="140" width="300" height="250" rx="8" fill="#FFFFFF" stroke="#1C132C" stroke-width="3"/>
+  <g fill="#B5E1FF" stroke="#1C132C" stroke-width="2">
+    <rect x="278" y="172" width="48" height="36" rx="2"/>
+    <rect x="346" y="172" width="48" height="36" rx="2"/>
+    <rect x="414" y="172" width="48" height="36" rx="2"/>
+    <rect x="482" y="172" width="48" height="36" rx="2"/>
+    <rect x="278" y="228" width="48" height="36" rx="2"/>
+    <rect x="346" y="228" width="48" height="36" rx="2"/>
+    <rect x="414" y="228" width="48" height="36" rx="2"/>
+    <rect x="482" y="228" width="48" height="36" rx="2"/>
+    <rect x="278" y="284" width="48" height="36" rx="2"/>
+    <rect x="482" y="284" width="48" height="36" rx="2"/>
+  </g>
+  <rect x="364" y="320" width="72" height="70" fill="#2775CA"/>
+</svg>

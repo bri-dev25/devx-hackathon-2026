@@ -1,129 +1,212 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { useApp } from "../app/AppContext";
-import { DEMO_ACTOR_LIST } from "../demo/actors";
-import { DEMO_ASSET } from "../demo/actors";
+import { DEMO_ACTOR_LIST, DEMO_ASSET } from "../demo/actors";
 import { readPublicConfig } from "../config";
-import { AddressValue, Banner, Card, ErrorNote, Loading, Money, Page, Row, Rows } from "../components/ui";
+import { PropertyCard } from "../components/PropertyCard";
 import { useBusy } from "../components/useBusy";
+import { AddressValue, Banner, ErrorNote, Loading, Money, Row, Rows } from "../components/ui";
+import { useI18n } from "../i18n/I18nProvider";
+import { SHOWCASE } from "../presentation/showcase";
 
 export function ConnectScreen() {
   const app = useApp();
+  const { t, fill } = useI18n();
   const config = readPublicConfig();
   const { pending, error, run } = useBusy();
+  const [open, setOpen] = useState(false);
   const actor = DEMO_ACTOR_LIST.find((item) => item.address === app.session?.address);
 
-  if (app.booting) return <Loading label="Preparando la sesión" />;
+  if (app.booting) return <Loading label={t.common.preparing} />;
 
   return (
-    <Page
-      title="Ingreso"
-      lede="Conectá la billetera y firmá el ingreso. Los permisos salen de cada contrato, no de un rol elegido acá."
-    >
-      {config.blocked ? <Banner tone="bad" title="Red no disponible">{config.blocked}</Banner> : null}
-      {config.previewNote ? <Banner tone="warn" title="Red de prueba">{config.previewNote}</Banner> : null}
+    <>
+      {config.blocked ? (
+        <Banner tone="bad" title={t.errors.WRONG_NETWORK.title}>
+          {config.raw === "mainnet" ? t.network.blockedMainnet : fill(t.network.blockedOther, { network: config.raw })}
+        </Banner>
+      ) : null}
+      {config.previewNote ? <Banner tone="warn" title={t.errors.WRONG_NETWORK.title}>{t.network.preview}</Banner> : null}
       <ErrorNote error={error} />
-      {app.authError ? <Banner tone="warn" title="Cuenta">{app.authError}</Banner> : null}
+      {app.authError ? (
+        <Banner tone="warn" title={t.errors.ACCOUNT_CHANGED.title}>
+          {app.authError === "DEMO_SWITCH" ? t.demo.switchFailed : t.errors.ACCOUNT_CHANGED.message}
+        </Banner>
+      ) : null}
 
       {app.session ? (
-        <Card title="Sesión activa">
+        <section className="page">
+          <header className="page-head">
+            <div>
+              <p className="eyebrow">{actor ? t.actors[actor.id].name : t.account.identity}</p>
+              <h1>{t.account.title}</h1>
+              <p className="lede">{t.account.lede}</p>
+            </div>
+          </header>
           <Rows>
-            <Row label="Identidad">
+            <Row label={t.account.identity}>
               <AddressValue value={app.session.address} />
-              {actor ? <small>{actor.label}</small> : null}
             </Row>
-            <Row label="Red prevista">{config.networkLabel}</Row>
-            <Row label="Red de la billetera">
-              {app.connection?.networkId === 1 ? "Principal" : "Prueba (no distingue Preprod por sí sola)"}
-            </Row>
+            <Row label={t.account.network}>{config.networkLabel}</Row>
+            <Row label={t.account.walletNetwork}>{app.connection?.networkId === 1 ? t.account.mainnet : t.account.testnet}</Row>
           </Rows>
           <Balance />
           <div className="button-row">
-            <Link className="button primary" to="/offers">
-              Ir a ofertas
+            <Link className="button primary" to="/positions">
+              {t.account.positions}
             </Link>
             <button type="button" className="button" onClick={() => void app.logout()}>
-              Cerrar sesión
+              {t.account.logout}
             </button>
           </div>
-        </Card>
+        </section>
       ) : (
-        <Card title={app.mode === "demo" ? "Billetera demo" : "Billetera"}>
-          {app.mode === "demo" ? (
-            <p>Elegí una identidad en el panel «Modo demo / datos simulados». Esa elección firma el ingreso de prueba.</p>
-          ) : (
-            <WalletPicker
-              pending={pending}
-              onConnect={(walletId) => void run(() => app.connectWallet(walletId))}
-            />
-          )}
-          {app.connection ? <Balance /> : null}
-          <button
-            type="button"
-            className="button primary"
-            data-testid="login"
-            disabled={pending || Boolean(config.blocked) || (app.mode === "live" && !app.connection)}
-            onClick={() =>
-              void run(async () => {
-                if (app.mode === "demo" && !app.connection) await app.connectWallet("demo");
-                await app.login();
-              })
-            }
-          >
-            {pending ? "Firmando ingreso…" : "Firmar ingreso"}
-          </button>
-          {app.mode === "live" ? (
-            <p className="muted">
-              La firma prueba que controlás la cuenta. No pedimos la semilla. El SDK de negocio confirma que la red sea Preprod.
-            </p>
-          ) : null}
-        </Card>
-      )}
+        <>
+          <section className="hero">
+            <p className="trust-pill">{t.home.eyebrow}</p>
+            <h1>{t.home.headline}</h1>
+            <p className="subtitle">{t.home.subtitle}</p>
+            <button
+              type="button"
+              className="button primary block"
+              data-testid="login"
+              disabled={pending || Boolean(config.blocked)}
+              onClick={() => setOpen(true)}
+            >
+              {pending ? t.home.signing : t.home.signIn}
+            </button>
+            <p className="helper">{t.home.helper}</p>
+            {open ? (
+              <div className="wallet-panel">
+                {app.mode === "demo" ? (
+                  <>
+                    <p>{t.wallet.demoChoose}</p>
+                    <ul className="wallet-list">
+                      {DEMO_ACTOR_LIST.map((item) => (
+                        <li key={item.id}>
+                          <button type="button" disabled={pending || app.demo?.busy} onClick={() => void app.demo?.switchActor(item.id)}>
+                            {t.actors[item.id].name}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                ) : (
+                  <WalletPicker
+                    pending={pending}
+                    onConnect={(walletId) =>
+                      void run(async () => {
+                        await app.connectWallet(walletId);
+                        await app.login();
+                      })
+                    }
+                  />
+                )}
+                {app.mode === "live" ? <p className="muted">{t.wallet.network}</p> : null}
+              </div>
+            ) : null}
+          </section>
 
-      {app.mode === "live" ? (
-        <Card title="Recorrido de demostración">
-          <p>Si todavía no está conectado el SDK de negocio, podés recorrer activación, pago y cesión con tres identidades de prueba.</p>
-          <button type="button" className="button" onClick={app.enterDemo}>
-            Entrar al modo demo
-          </button>
-        </Card>
-      ) : null}
-    </Page>
+          {app.mode === "demo" ? (
+            <div className="featured">
+              <PropertyCard
+                featured
+                reference={SHOWCASE.propertyReference}
+                asset={SHOWCASE.asset}
+                paidAmount={SHOWCASE.paidAmount}
+                totalPrice={SHOWCASE.totalPrice}
+                paidInstallments={SHOWCASE.paidInstallments}
+                totalInstallments={SHOWCASE.totalInstallments}
+                leftPill={t.pills.building}
+                rightPill={fill(t.specs.installments, {
+                  paid: SHOWCASE.paidInstallments,
+                  total: SHOWCASE.totalInstallments,
+                })}
+                rightTone="neutral"
+                developerName={t.actors.mock_developer.name}
+              />
+            </div>
+          ) : null}
+
+          <section className="how">
+            <h2>{t.home.howTitle}</h2>
+            <ol>
+              {t.home.steps.map((step, index) => (
+                <li key={step.title}>
+                  <span className="num">{String(index + 1).padStart(2, "0")}</span>
+                  <div>
+                    <h3>{step.title}</h3>
+                    <p>{step.body}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          <section className="faq">
+            <h2>{t.home.faqTitle}</h2>
+            {t.home.faqs.map((item) => (
+              <details key={item.q}>
+                <summary>{item.q}</summary>
+                <p>{item.a}</p>
+              </details>
+            ))}
+          </section>
+        </>
+      )}
+    </>
   );
 }
 
 function WalletPicker({ pending, onConnect }: { pending: boolean; onConnect: (walletId: string) => void }) {
-  const { wallets } = useApp();
+  const { wallets, enterDemo } = useApp();
+  const { t } = useI18n();
   if (wallets.length === 0) {
-    return <p>No encontramos una billetera de Cardano en este navegador.</p>;
+    return (
+      <>
+        <p>{t.wallet.none}</p>
+        <p className="muted">{t.wallet.install}</p>
+        <button type="button" className="button primary block" onClick={enterDemo}>
+          {t.wallet.enterDemo}
+        </button>
+      </>
+    );
   }
   return (
-    <ul className="wallet-list">
-      {wallets.map((wallet) => (
-        <li key={wallet.id}>
-          <button type="button" disabled={pending} onClick={() => onConnect(wallet.id)}>
-            {wallet.icon ? <img src={wallet.icon} alt="" width={20} height={20} /> : null}
-            {wallet.name}
-          </button>
-        </li>
-      ))}
-    </ul>
+    <>
+      <p>{t.wallet.choose}</p>
+      <ul className="wallet-list">
+        {wallets.map((wallet) => (
+          <li key={wallet.id}>
+            <button type="button" disabled={pending} onClick={() => onConnect(wallet.id)}>
+              {wallet.icon ? <img src={wallet.icon} alt="" width={20} height={20} /> : null}
+              {wallet.name}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="button ghost" onClick={enterDemo}>
+        {t.wallet.enterDemo}
+      </button>
+    </>
   );
 }
 
 function Balance() {
   const { balance, mode } = useApp();
+  const { t } = useI18n();
   if (!balance) return null;
   const tusd = balance.assets.find((asset) => asset.assetId === DEMO_ASSET.id);
   return (
     <Rows>
-      <Row label="ADA en la billetera">
+      <Row label={t.account.ada}>
         <Money amount={balance.lovelace} asset={{ symbol: "ADA", decimals: 6 }} />
       </Row>
       {mode === "demo" && tusd ? (
-        <Row label="tUSD de prueba">
+        <Row label={DEMO_ASSET.symbol}>
           <Money amount={tusd.amount} asset={DEMO_ASSET} />
-          <small>No es USD.</small>
+          <small>{t.account.tusdNote}</small>
         </Row>
       ) : null}
     </Rows>

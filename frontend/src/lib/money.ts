@@ -74,11 +74,26 @@ export function sumAmounts(amounts: readonly Amount[]): Amount {
   return amounts.reduce((total, amount) => total + BigInt(amount), 0n).toString();
 }
 
+/** Argentine grouping by default. English swaps the separators for display only. */
+export function formatAmountForLocale(amount: Amount, decimals: number, locale: "es" | "en" | "pt"): string {
+  const formatted = formatAmount(amount, decimals);
+  if (locale !== "en") return formatted;
+  return formatted.replaceAll(".", "#").replaceAll(",", ".").replaceAll("#", ",");
+}
+
 /** Display width only. The ratio is computed in integers; the result is not money. */
 export function ratioPercent(part: Amount, total: Amount): number {
   if (!/^\d+$/.test(part) || !/^\d+$/.test(total) || total === "0") return 0;
   const hundredths = (BigInt(part) * 10_000n) / BigInt(total);
   return Number(hundredths) / 100;
+}
+
+export function formatRatio(part: Amount, total: Amount, locale: "es" | "en" | "pt" = "es"): string {
+  const value = ratioPercent(part, total);
+  const rounded = Math.round(value * 10) / 10;
+  const text = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+  const localized = locale === "en" ? text : text.replace(".", ",");
+  return `${localized}%`;
 }
 
 export const ADA_DISPLAY = { id: "lovelace", symbol: "ADA", decimals: 6 } as const;

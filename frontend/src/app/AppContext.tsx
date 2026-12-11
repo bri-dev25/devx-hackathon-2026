@@ -199,7 +199,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setConnection(conn);
         if (addressRef.current && conn && conn.changeAddress !== addressRef.current) {
           await logout();
-          setAuthError("La cuenta de la billetera cambió. Volvé a ingresar.");
+          setAuthError("ACCOUNT_CHANGED");
           return;
         }
         if (conn) setBalance(await services.wallet.getBalance());
@@ -229,7 +229,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           await refreshWallet();
           await login();
         } catch (error) {
-          setAuthError(error instanceof Error ? error.message : "No se pudo cambiar la identidad demo.");
+          setAuthError("DEMO_SWITCH");
         } finally {
           setDemoBusy(false);
         }

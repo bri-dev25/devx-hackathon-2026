@@ -9,35 +9,48 @@ export type ScheduleInput = {
   firstDueDate: string;
 };
 
+export type ScheduleErrorCode =
+  | "invalid_money"
+  | "need_installment"
+  | "invalid_date"
+  | "price_positive"
+  | "down_too_high"
+  | "remainder_positive"
+  | "installment_too_small";
+
 export type ScheduleResult =
   | { ok: true; installments: InstallmentTerm[] }
-  | { ok: false; message: string };
+  | { ok: false; code: ScheduleErrorCode; message: string };
+
+function invalid(code: ScheduleErrorCode, message: string): ScheduleResult {
+  return { ok: false, code, message };
+}
 
 /** Equal installments in smallest units. Any remainder lands on the last one. */
 export function buildEqualInstallments(input: ScheduleInput): ScheduleResult {
   if (!/^\d+$/.test(input.totalPrice) || !/^\d+$/.test(input.downPayment)) {
-    return { ok: false, message: "Precio y anticipo tienen que ser importes válidos." };
+    return invalid("invalid_money", "Precio y anticipo tienen que ser importes válidos.");
   }
   if (!Number.isInteger(input.count) || input.count < 1) {
-    return { ok: false, message: "Hace falta al menos una cuota." };
+    return invalid("need_installment", "Hace falta al menos una cuota.");
   }
   if (!isIsoDate(input.firstDueDate)) {
-    return { ok: false, message: "La primera cuota necesita una fecha válida." };
+    return invalid("invalid_date", "La primera cuota necesita una fecha válida.");
   }
   const total = BigInt(input.totalPrice);
   const down = BigInt(input.downPayment);
-  if (total <= 0n) return { ok: false, message: "El precio tiene que ser positivo." };
+  if (total <= 0n) return invalid("price_positive", "El precio tiene que ser positivo.");
   if (down < 0n || down > total) {
-    return { ok: false, message: "El anticipo no puede superar el precio." };
+    return invalid("down_too_high", "El anticipo no puede superar el precio.");
   }
   const remainder = total - down;
   if (remainder <= 0n) {
-    return { ok: false, message: "El saldo a cuotas tiene que ser positivo." };
+    return invalid("remainder_positive", "El saldo a cuotas tiene que ser positivo.");
   }
   const count = BigInt(input.count);
   const base = remainder / count;
   if (base <= 0n) {
-    return { ok: false, message: "Hay demasiadas cuotas para el saldo. Cada cuota tiene que ser positiva." };
+    return invalid("installment_too_small", "Hay demasiadas cuotas para el saldo. Cada cuota tiene que ser positiva.");
   }
   const extra = remainder % count;
   const installments: InstallmentTerm[] = [];
