@@ -1,18 +1,25 @@
-import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react";
-import { nodePolyfills } from "vite-plugin-node-polyfills";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-// The repo root .env is the cardano-init connection seam. Vite only exposes
-// CARDANO_* and DEMETER_* to the browser, so MNEMONIC stays out of the bundle.
-// Mesh's browser wallet imports Node's crypto; the polyfill makes that build.
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vitest/config";
+
+const root = path.dirname(fileURLToPath(import.meta.url));
+
+// CARDANO_NETWORK is a public label. Provider API keys are not exposed:
+// balance is read from the wallet adapter, not from Demeter.
 export default defineConfig({
   envDir: "..",
-  envPrefix: ["VITE_", "CARDANO_", "DEMETER_"],
-  plugins: [react(), nodePolyfills({ include: ["crypto", "stream", "buffer", "events"] })],
+  envPrefix: ["VITE_", "CARDANO_"],
+  plugins: [react()],
   server: {
     host: "127.0.0.1",
     port: 5173,
+    fs: { allow: [path.resolve(root, "..")] },
   },
-  // Mesh's browser build is one large chunk. Don't fail the scaffold on that.
-  build: { chunkSizeWarningLimit: 4000 },
+  build: { chunkSizeWarningLimit: 1200 },
+  test: {
+    environment: "node",
+    include: ["src/**/*.test.ts"],
+  },
 });
