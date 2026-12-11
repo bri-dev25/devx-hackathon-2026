@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { TransactionSession, WalletContext } from "../../../sdk/types";
 
-import { DEMO_ACTORS, DEMO_POSITION_ID, OPEN_OFFER_ID, type ActorId } from "../demo/actors";
+import { CABALLITO_OFFER_ID, DEMO_ACTORS, DEMO_POSITION_ID, OPEN_OFFER_ID, type ActorId } from "../demo/actors";
 import { DemoStore, memoryStorage } from "../demo/store";
 import { ProtocolError } from "../lib/errors";
 import { MockWalletAdapter } from "../wallet/mockWalletAdapter";
@@ -47,24 +47,23 @@ async function confirm(sdk: MockProtocolSDK, sessionId: string) {
 }
 
 describe("MockProtocolSDK fixtures", () => {
-  it("seeds an open offer and a position with 10 of 40 installments paid", async () => {
+  it("seeds the open offers and Rojas with 12 of 30 installments paid", async () => {
     const { sdk, wallet } = await harness();
     await login(sdk, wallet, "mock_buyer_a");
     const offers = await sdk.getOffers();
-    expect(offers.map((offer) => offer.id).sort()).toEqual([OPEN_OFFER_ID, "offer-demo-active"].sort());
+    expect(offers.map((offer) => offer.id).sort()).toEqual([OPEN_OFFER_ID, CABALLITO_OFFER_ID, "offer-demo-active"].sort());
     const open = await sdk.getOffer(OPEN_OFFER_ID);
     expect(open.status).toBe("OPEN");
     expect(open.allowedActions).toEqual(["START_ACTIVATION"]);
     expect(open.positionId).toBeNull();
 
     const positions = await sdk.getPositions();
-    expect(positions).toHaveLength(1);
-    expect(positions[0]).toMatchObject({
-      id: DEMO_POSITION_ID,
-      paidAmount: "40000000000",
-      outstandingAmount: "60000000000",
-      paidInstallments: 10,
-      totalInstallments: 40,
+    expect(positions).toHaveLength(2);
+    expect(positions.find((position) => position.id === DEMO_POSITION_ID)).toMatchObject({
+      paidAmount: "75840000000",
+      outstandingAmount: "55260000000",
+      paidInstallments: 12,
+      totalInstallments: 30,
       status: "ACTIVE",
     });
     expect((await sdk.getPosition(DEMO_POSITION_ID)).allowedActions).toEqual(["PAY_INSTALLMENT", "CREATE_TRANSFER"]);
@@ -98,8 +97,8 @@ describe("activation, payment and cession", () => {
     expect(active.status).toBe("ACTIVE");
     expect(active.positionId).toBeTruthy();
     const created = await sdk.getPosition(active.positionId ?? "");
-    expect(created.paidAmount).toBe("20000000000");
-    expect(created.outstandingAmount).toBe("80000000000");
+    expect(created.paidAmount).toBe("70808000000");
+    expect(created.outstandingAmount).toBe("106211000000");
     expect(created.paidInstallments).toBe(0);
 
     await login(sdk, wallet, "mock_buyer_a");
@@ -116,10 +115,10 @@ describe("activation, payment and cession", () => {
       developerFee: "350000000",
       sellerProceeds: "34650000000",
       buyerPayment: "35000000000",
-      outstandingAmount: "60000000000",
-      paidAmount: "40000000000",
+      outstandingAmount: "55260000000",
+      paidAmount: "75840000000",
     });
-    expect(quote.remainingInstallments).toHaveLength(30);
+    expect(quote.remainingInstallments).toHaveLength(18);
 
     const request = await sdk.createTransferRequest({
       positionId: DEMO_POSITION_ID,
@@ -169,15 +168,15 @@ describe("activation, payment and cession", () => {
     await expect(sdk.getPosition(DEMO_POSITION_ID)).rejects.toMatchObject({ code: "FORBIDDEN" });
     const remaining = await sdk.getPositions();
     expect(remaining.map((position) => position.id)).not.toContain(DEMO_POSITION_ID);
-    expect(remaining.map((position) => position.propertyReference)).toContain("Belgrano Gardens · 3C");
+    expect(remaining.map((position) => position.propertyReference)).toContain("Dr. Pedro Ignacio Rivera 2900 · Belgrano");
     expect((await sdk.getTransferRequest(request.id)).status).toBe("COMPLETED");
     expect(await sdk.getDocumentUrl("doc-demo-001")).toContain("data:");
 
     await login(sdk, wallet, "mock_buyer_b");
     const held = await sdk.getPosition(DEMO_POSITION_ID);
     expect(held.holderAddress).toBe("mock_buyer_b");
-    expect(held.outstandingAmount).toBe("60000000000");
-    expect(held.paidInstallments).toBe(10);
+    expect(held.outstandingAmount).toBe("55260000000");
+    expect(held.paidInstallments).toBe(12);
     const payment = await sdk.quoteInstallment(DEMO_POSITION_ID);
     let paying = await sdk.prepareInstallmentPayment(DEMO_POSITION_ID, {
       walletContext: await contextOf(wallet),
@@ -187,11 +186,11 @@ describe("activation, payment and cession", () => {
     expect(paying.status).toBe("READY");
     const stillPending = await sdk.getTransactionSession(paying.id);
     expect(stillPending.status).toBe("SUBMITTED");
-    expect((await sdk.getPosition(DEMO_POSITION_ID)).paidInstallments).toBe(10);
+    expect((await sdk.getPosition(DEMO_POSITION_ID)).paidInstallments).toBe(12);
     expect((await confirm(sdk, paying.id)).status).toBe("CONFIRMED");
     const after = await sdk.getPosition(DEMO_POSITION_ID);
-    expect(after.paidInstallments).toBe(11);
-    expect(after.outstandingAmount).toBe("58000000000");
+    expect(after.paidInstallments).toBe(13);
+    expect(after.outstandingAmount).toBe("52190000000");
     expect(after.payments.at(-1)?.kind).toBe("INSTALLMENT");
   });
 });
@@ -224,7 +223,7 @@ describe("edge states", () => {
 
     store.fault = "STALE_STATE";
     await expect(sdk.quoteInstallment(DEMO_POSITION_ID)).rejects.toMatchObject({ code: "STALE_STATE" });
-    await expect(sdk.quoteInstallment(DEMO_POSITION_ID)).resolves.toMatchObject({ installmentIndex: 11 });
+    await expect(sdk.quoteInstallment(DEMO_POSITION_ID)).resolves.toMatchObject({ installmentIndex: 13 });
 
     store.fault = "FORBIDDEN";
     await expect(sdk.getPosition(DEMO_POSITION_ID)).rejects.toMatchObject({ code: "FORBIDDEN" });

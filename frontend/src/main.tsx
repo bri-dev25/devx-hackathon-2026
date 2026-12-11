@@ -6,14 +6,17 @@ import { App } from "./App";
 import { LanguageProvider } from "./i18n/LanguageProvider";
 import "./styles.css";
 
+export function Root() {
+  return (
+    <StrictMode>
+      <LanguageProvider>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </LanguageProvider>
+    </StrictMode>
+  );
+}
+
 const root = document.getElementById("root");
-if (!root) throw new Error("missing #root");
-createRoot(root).render(
-  <StrictMode>
-    <LanguageProvider>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
-    </LanguageProvider>
-  </StrictMode>,
-);
+if (root) createRoot(root).render(<Root />);

@@ -36,7 +36,7 @@ export function HomeScreen() {
     };
   }, [sdk, session?.userId]);
 
-  const featured = positions?.[0];
+  const featured = positions?.find((item) => /rojas/i.test(item.propertyReference)) ?? positions?.[0];
   const offer = !featured ? offers?.[0] : undefined;
   const openTransfer = featured
     ? transfers.some((request) => request.positionId === featured.id && transferNeedsAction(request.status))

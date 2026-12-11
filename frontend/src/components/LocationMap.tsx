@@ -1,8 +1,8 @@
 import { useI18n } from "../i18n/LanguageProvider";
-import { mapsEmbedSrc, mapsExternalHref, propertyProfile } from "../lib/properties";
+import { copy, mapsEmbedSrc, mapsExternalHref, propertyProfile } from "../lib/properties";
 
 export function LocationMap({ reference }: { reference: string }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const profile = propertyProfile(reference);
   return (
     <section className="card location-card">
@@ -25,6 +25,10 @@ export function LocationMap({ reference }: { reference: string }) {
         />
       </div>
       <p className="muted">{t("detail.locationNote")}</p>
+      <a className="listing-link" href={profile.listingUrl} target="_blank" rel="noreferrer">
+        {t("plan.listing")}
+      </a>
+      <p className="muted">{copy(locale, profile.delivery)}</p>
     </section>
   );
 }

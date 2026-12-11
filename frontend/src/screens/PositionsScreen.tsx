@@ -40,7 +40,9 @@ export function PositionsScreen() {
         <Empty title={t("positions.emptyTitle")} body={t("positions.emptyBody")} />
       ) : null}
       <div className="property-grid">
-        {positions?.map((position, index) => {
+        {[...(positions ?? [])]
+          .sort((left, right) => Number(/rojas/i.test(right.propertyReference)) - Number(/rojas/i.test(left.propertyReference)))
+          .map((position, index) => {
           const openTransfer = transfers.some(
             (request) => request.positionId === position.id && transferNeedsAction(request.status),
           );

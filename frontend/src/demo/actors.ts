@@ -32,7 +32,7 @@ export const DEMO_ACTORS: Record<ActorId, DemoActor> = {
     addressHex: `70${buyerAHash}`,
     paymentKeyHash: buyerAHash,
     label: "Comprador A",
-    hint: "Titular de Palermo Residence · 4B y comprador de la oferta abierta",
+    hint: "Titular de Rojas 1798 y Besares 2300, y comprador de las ofertas abiertas",
   },
   mock_buyer_b: {
     id: "mock_buyer_b",
@@ -63,10 +63,14 @@ export function actorByKeyHash(paymentKeyHash: string): DemoActor | undefined {
 }
 
 export const OPEN_OFFER_ID = "offer-demo-open";
+export const CABALLITO_OFFER_ID = "offer-demo-caballito";
 export const ACTIVE_OFFER_ID = "offer-demo-active";
 export const DEMO_POSITION_ID = "pos-demo-001";
+export const BESARE_POSITION_ID = "pos-demo-002";
 export const DEMO_DOCUMENT_ID = "doc-demo-001";
+export const BESARE_DOCUMENT_ID = "doc-demo-002";
 export const OPEN_DOCUMENT_ID = "doc-demo-open";
+export const CABALLITO_DOCUMENT_ID = "doc-demo-caballito";
 export const DEMO_REVISION = "mock-utxo-001#0";
 
 export const DEMO_STORAGE_KEY = "cedo-mi-pozo.demo.v1";

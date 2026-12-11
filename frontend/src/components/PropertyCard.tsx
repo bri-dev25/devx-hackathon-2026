@@ -3,8 +3,9 @@ import { Link } from "react-router-dom";
 import type { Amount, Asset } from "../../../sdk/types";
 
 import { useI18n } from "../i18n/LanguageProvider";
-import { propertyProfile } from "../lib/properties";
-import { Money, Progress } from "./ui";
+import { formatAmount, formatRatio } from "../lib/money";
+import { copy, propertyProfile } from "../lib/properties";
+import { Progress } from "./ui";
 
 export function PropertyCard({
   reference,
@@ -27,7 +28,7 @@ export function PropertyCard({
   primary?: boolean;
   progress?: { paid: Amount; total: Amount; tone: "good" | "warn" };
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const profile = propertyProfile(reference);
   return (
     <article className="property-card">
@@ -45,12 +46,42 @@ export function PropertyCard({
         <div className="title-row">
           <h2>{profile.name}</h2>
           <p className="paid-amount">
-            <Money amount={amount} asset={asset} />
+            <span className="money-value">{formatAmount(amount, asset.decimals)}</span>{" "}
+            <span className="money-symbol">USD</span>
             <small>{amountCaption}</small>
           </p>
         </div>
-        <p className="specs">{t(profile.specsKey, profile.specsVars)}</p>
-        {progress ? <Progress paid={progress.paid} total={progress.total} tone={progress.tone} /> : null}
+        <p className="specs">{copy(locale, profile.specs)}</p>
+        {progress ? (
+          <div className="plan-progress">
+            <Progress paid={progress.paid} total={progress.total} tone={progress.tone} />
+            <span>{formatRatio(progress.paid, progress.total, locale)}</span>
+          </div>
+        ) : null}
+        <dl className="plan">
+          <div>
+            <dt>{t("plan.listed")}</dt>
+            <dd>{copy(locale, profile.listed)}</dd>
+          </div>
+          <div>
+            <dt>{t("plan.down")}</dt>
+            <dd>{copy(locale, profile.down)}</dd>
+          </div>
+          <div>
+            <dt>{t("plan.value")}</dt>
+            <dd>{copy(locale, profile.cuota)}</dd>
+          </div>
+          {profile.refuerzo ? (
+            <div>
+              <dt>{t("plan.refuerzo")}</dt>
+              <dd>{copy(locale, profile.refuerzo)}</dd>
+            </div>
+          ) : null}
+          <div>
+            <dt>{t("plan.delivery")}</dt>
+            <dd>{copy(locale, profile.delivery)}</dd>
+          </div>
+        </dl>
         <hr className="hairline" />
         <div className="developer-row">
           <span className="check" aria-hidden="true">
@@ -65,8 +96,11 @@ export function PropertyCard({
               />
             </svg>
           </span>
-          <span>{t("developer.verified")}</span>
+          <span>{copy(locale, profile.source)}</span>
         </div>
+        <a className="listing-link" href={profile.listingUrl} target="_blank" rel="noreferrer" data-testid="remax-link">
+          {t("plan.listing")}
+        </a>
         <Link className={primary ? "button primary block" : "button block"} to={href}>
           {cta}
         </Link>
