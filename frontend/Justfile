@@ -1,0 +1,21 @@
+# Frontend (Vite + React + MeshJS) — CIP-30 connect shell for Cedo mi pozo
+# Part of devx-hackathon-2026
+#
+# Reads CARDANO_NETWORK and DEMETER_API_KEY from the repo root .env
+# (copy ../.env.example). Does not import on-chain or off-chain source.
+
+_install:
+    @if [ ! -d node_modules ] || [ package.json -nt node_modules ]; then npm install --no-fund --no-audit --loglevel=error; fi
+
+build: _install
+    @npm run --silent build
+
+test: _install
+    @npm run --silent typecheck
+
+# One command from the repo root: `just frontend`
+dev: _install
+    npm run dev
+
+clean:
+    @rm -rf node_modules dist

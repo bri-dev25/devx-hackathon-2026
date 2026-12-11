@@ -33,7 +33,14 @@ const updates = clear
   : SET;
 const removeKeys = clear ? new Set(["YACI_ADMIN_URL"]) : new Set();
 
-const original = existsSync(envPath) ? readFileSync(envPath, "utf-8") : "";
+// .env is gitignored. A fresh clone has .env.example only; seed from it so
+// CARDANO_NETWORK and the other keys survive the first `just dev`.
+const examplePath = resolve(projectRoot, ".env.example");
+const original = existsSync(envPath)
+  ? readFileSync(envPath, "utf-8")
+  : existsSync(examplePath)
+    ? readFileSync(examplePath, "utf-8")
+    : "";
 const lines = original.length > 0 ? original.split("\n") : [];
 
 const pending = new Set(Object.keys(updates));
