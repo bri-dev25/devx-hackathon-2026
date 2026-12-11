@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
-import { config as loadDotenv } from "dotenv";
+import { parse as parseDotenv } from "dotenv";
 import {
   BlockfrostProvider,
   customNetwork,
@@ -60,16 +60,28 @@ export type EnvResult =
  * Connecting to a local devnet (INDEXER_URL set): requires MNEMONIC.
  * Connecting to Demeter (INDEXER_URL absent): requires DEMETER_API_KEY and
  * MNEMONIC. CARDANO_NETWORK is optional (preview | preprod | mainnet;
- * default preview).
+ * default preprod — this project does not target preview or mainnet).
+ *
+ * A blank assignment does not count as set, so `KEY=` in `.env` still lets a
+ * later file (for example `.env.local`) supply the secret.
  */
+function applyEnvFile(path: string): void {
+  const parsed = parseDotenv(readFileSync(path));
+  for (const [key, value] of Object.entries(parsed)) {
+    const current = process.env[key];
+    if (current !== undefined && current.trim() !== "") continue;
+    process.env[key] = value;
+  }
+}
+
 export function loadEnv(
   envFiles = ["../.env", ".env.local", ".env"],
 ): EnvResult {
   for (const path of envFiles) {
-    if (existsSync(path)) loadDotenv({ path, override: false });
+    if (existsSync(path)) applyEnvFile(path);
   }
 
-  const network = (process.env.CARDANO_NETWORK ?? "preview") as Network;
+  const network = (process.env.CARDANO_NETWORK ?? "preprod") as Network;
   const mnemonicRaw = process.env.MNEMONIC ?? "";
   const indexerUrl = (process.env.INDEXER_URL ?? "").trim();
 
@@ -87,7 +99,7 @@ export function loadEnv(
     if (!apiKey) missing.push("DEMETER_API_KEY (or start a local devnet: INDEXER_URL)");
     provider = {
       kind: "blockfrost",
-      url: demeterUrl(network in NETWORK_IDS ? network : "preview", apiKey),
+      url: demeterUrl(network in NETWORK_IDS ? network : "preprod", apiKey),
     };
   }
 
