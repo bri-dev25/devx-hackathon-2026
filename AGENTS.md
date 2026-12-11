@@ -105,3 +105,36 @@ Then run `/cardano-context` to persist Cardano directives into this project. (Ot
 - **`blueprint/plutus.json` is a build artifact**, not source. It won't exist until an on-chain build has run; regenerate it with `just build` rather than editing it by hand.
 - **Keep the interface contract intact.** If you add or swap a component, make it read/write the same `blueprint/` and `.env` keys — that's what keeps the stack composable without per-pair glue.
 - **Don't add a top-level `dev` target** or make one component import another's source. Cross-component coupling belongs in the contract, not the code.
+
+---
+
+## Product-specific context — real estate contractual positions
+
+The scaffold rules above remain in force. The product specification below supersedes the gift-card example as a product goal, not the scaffold's build/configuration contracts. Luis's backend belongs in `off-chain/` (or a coordinated service), contracts in `on-chain/`, and shared SDK interfaces in root `sdk/`. The SDK is a shared API contract, not a direct import of on-chain or off-chain implementation. Keep `spec/` updated as validators and transactions are implemented.
+
+
+## Contexto y objetivo
+Luis (ingeniero de software, nuevo en Cardano) desarrolla backend, SDK de negocio y contratos. Bri diseña en Stitch y desarrolla el frontend con IA; se encarga de la integración CIP-30 del navegador. El producto es un protocolo para emitir, abonar y ceder posiciones contractuales de inmuebles en construcción, sin marketplace ni sistema de gestión inmobiliaria. No es un protocolo de arbitraje por IA.
+
+## Leer antes de modificar código
+- `docs/PRODUCT.md`: alcance funcional y negocio.
+- `docs/ARCHITECTURE.md`: diseño, invariantes y riesgos.
+- `docs/DECISIONS.md`: decisiones vigentes, propuestas y pendientes.
+- `docs/frontend-integration-contract.md`: contrato funcional v2.1.
+- `sdk/types.ts` y `sdk/protocol.ts`: interfaz estructural compartida.
+- `docs/IMPLEMENTATION_PLAN.md` y `docs/HACKATHON.md`: trabajo y criterios de entrega.
+- `docs/BRI_PROMPT.md`: instrucciones para el frontend.
+
+## Reglas de trabajo
+1. Inspeccionar primero el repo, el scaffold generado por cardano-init, las versiones y herramientas disponibles. No recrear el repo ni alterar su primer commit. Verificar que se utiliza ContractsLibrary de forma efectiva; no simular cumplimiento.
+2. Respetar el contrato del frontend: los tipos TS y el MD deben coincidir. No modificar nombres, datos, firmas o estados sin acordarlo con Luis y Bri. Si se detecta una contradicción, proponer un cambio explícito; no inventar endpoints ni modelos alternativos.
+3. Mantener arquitectura no custodial: frontend solicita firmas locales; backend construye, verifica, ensambla y envía; ledger/validadores hacen cumplir reglas on-chain. Nunca pedir semillas ni claves privadas, ni guardar secretos en git, ni usar fondos reales.
+4. Roles por contrato, no globales. Cualquier wallet autenticada puede emitir una oferta. No introducir registro de desarrolladoras, marketplace, KYC automatizado, inventario ni débitos automáticos.
+5. Proteger invariantes en validadores; asumir que un adversario puede llamar al protocolo sin frontend/backend. No atribuir a blockchain garantías jurídicas ni datos externos que no puede verificar. No duplicar en backend garantías del ledger salvo por coordinación/UX.
+6. Priorizar un vertical slice real de activación → pago → cesión → pago por nuevo titular en Preprod. No ampliar alcance salvo decisión explícita. Si una decisión está marcada pendiente, inspeccionar documentación/código y presentar la opción mínima verificable. No declarar como probados comandos que no se ejecutaron.
+7. Explicar a Luis los conceptos nuevos de Cardano al tomar decisiones de arquitectura; distinguir hechos verificados de recomendaciones. Contrastar sus hipótesis; no limitarse a asentir. No generar diseños para Bri.
+8. Trabajar con cambios pequeños, conservar cambios ajenos, ejecutar tests pertinentes y documentar resultados y fallos. No alterar ni desplegar en mainnet. Usar únicamente testnet/devnet y datos ficticios.
+9. El plazo es 13 de diciembre de 2026 a las 18:00 UTC (15:00 Argentina). Consultar `docs/HACKATHON.md` para reglas; verificar registro y primer commit sin presumir que se cumplieron. No hacer commits/push ni acciones externas sin autorización cuando corresponda.
+
+## Primera tarea sugerida para Codex
+Inspeccionar el repositorio, comprobar herramientas y scaffold, determinar cómo componer un componente de ContractsLibrary con el validador de posición, ejecutar checks base y reportar bloqueos. Antes de implementar, confirmar que las interfaces son compatibles con el repo y señalar decisiones pendientes que afecten al flujo. Después, implementar por vertical slices con tests.

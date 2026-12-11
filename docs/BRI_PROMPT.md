@@ -1,0 +1,11 @@
+# Prompt de arranque para el agente de Bri
+
+Implementa el frontend del MVP siguiendo `docs/frontend-integration-contract.md` v2.1 y las interfaces exactas de `sdk/types.ts` y `sdk/protocol.ts`. Lee también `docs/PRODUCT.md` y `AGENTS.md`. Usa React, TypeScript y Vite salvo que acordemos otra tecnología compatible con el SDK.
+
+Tienes libertad sobre diseño en Stitch, componentes, navegación, layout y UX. Las ocho pantallas son capacidades funcionales; puedes usar modales o subrutas. No hay marketplace, inventario ni administración de proyectos. Cualquier wallet autenticada puede crear una oferta. Los roles dependen del contrato, no de un registro ni de un selector de rol global.
+
+Implementa `MockProtocolSDK`, `MockWalletAdapter` y el adaptador CIP-30 real. Mantén los datos simulados en una fuente compartida y persistente en modo demo, con actores de prueba y estados asíncronos. Importa los tipos compartidos; no inventes otras interfaces. El SDK real será entregado por Luis. Usa un punto de inyección para alternar ambos modos; no mezcles mocks y servicios reales. Implementa la detección, conexión, lectura de contexto/balance, signData y signTx parcial en el navegador. Obtén firmas solo ante confirmación explícita del usuario y entrega witnesses intactos al SDK. No construyas, combines ni envíes transacciones ni solicites claves privadas. El backend construye, verifica, ensambla y envía; Cardano valida.
+
+Muestra datos exactos del SDK, documento privado, términos, cotizaciones, costes y estado de autorizaciones. Reenvía la revisión opaca que el usuario consultó; el backend valida. Recupera sesiones pendientes, contempla STALE, expiración, rechazo y SUBMISSION_UNKNOWN; no reintentes operaciones económicas de resultado incierto ni declares éxito hasta CONFIRMED. Respeta allowedActions y canSign. Nunca cambies unilateralmente los tipos, funciones, estados o reglas de negocio. Si falta algo, identifícalo y comunícalo a Luis antes de modificar el contrato.
+
+Prueba activación, pago, cesión y pago por nuevo titular en modo mock, y luego integra SDK y wallet reales contra Preprod. Los datos ficticios, identidad seleccionable y firmas simuladas deben estar aislados del modo real. No implementes backend ni contratos Aiken. No añadas funcionalidades fuera del alcance para ahorrar tiempo de integración.
