@@ -9,12 +9,13 @@ export type BuildingArt = "palermo" | "belgrano" | "generic";
 export type PropertyLook = {
   art: BuildingArt;
   image: string;
-  map: string;
   plan: string;
   neighborhood: string | null;
   city: string | null;
   address: string | null;
+  mapsQuery: string | null;
   mapsHref: string | null;
+  embedUrl: string | null;
   rooms: number | null;
   floor: number | null;
 };
@@ -35,7 +36,7 @@ const BARRIOS = [
   "Boedo",
 ];
 
-type Known = { art: BuildingArt; rooms?: number; address: string; neighborhood: string };
+type Known = { art: BuildingArt; rooms?: number; address: string; neighborhood: string; mapsQuery: string };
 
 const KNOWN: Record<string, Known> = {
   "palermo residence · 4b": {
@@ -43,14 +44,37 @@ const KNOWN: Record<string, Known> = {
     rooms: 2,
     address: "Thames 2450, Palermo, CABA",
     neighborhood: "Palermo",
+    mapsQuery: "Thames 2450, Palermo, Buenos Aires",
   },
   "belgrano gardens · 3c": {
     art: "belgrano",
     rooms: 3,
     address: "Virrey del Pino 2100, Belgrano, CABA",
     neighborhood: "Belgrano",
+    mapsQuery: "Belgrano, Buenos Aires",
   },
 };
+
+// Local copies of daylight apartment photographs (balconies, not illustrations):
+// palermo — Marina de Lagos waterfront flats, CC BY-SA 4.0, Wikimedia Commons.
+// belgrano — Velo Apartments, Minneapolis, CC BY-SA 2.0, Wikimedia Commons.
+// generic — Solstice on the Park, Chicago, CC BY-SA 4.0, Wikimedia Commons.
+const PHOTOS: Record<BuildingArt, string> = {
+  palermo: "/images/palermo-residence.jpg",
+  belgrano: "/images/belgrano-gardens.jpg",
+  generic: "/images/generic-residence.jpg",
+};
+
+/** Keyless Google Maps embed. The query is presentation metadata, not a chain field. */
+export function mapsEmbedUrl(query: string): string {
+  const q = encodeURIComponent(query).replaceAll("%20", "+");
+  return `https://maps.google.com/maps?q=${q}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+}
+
+export function mapsSearchUrl(query: string): string {
+  const q = encodeURIComponent(query).replaceAll("%20", "+");
+  return `https://www.google.com/maps/search/?api=1&query=${q}`;
+}
 
 function normalize(value: string): string {
   return value
@@ -95,16 +119,17 @@ export function propertyLook(reference: string): PropertyLook {
   const neighborhood = known?.neighborhood ?? barrioIn(reference);
   const art = artFor(neighborhood, known);
   const address = known?.address ?? null;
-  const query = address ?? (neighborhood ? `${neighborhood}, Buenos Aires` : null);
+  const mapsQuery = known?.mapsQuery ?? (neighborhood ? `${neighborhood}, Buenos Aires` : null);
   return {
     art,
-    image: `/buildings/${art}.svg`,
-    map: `/maps/${art}.svg`,
+    image: PHOTOS[art],
     plan: `/plans/${art}.svg`,
     neighborhood,
     city: neighborhood ? "CABA" : null,
     address,
-    mapsHref: query ? `https://www.openstreetmap.org/search?query=${encodeURIComponent(query)}` : null,
+    mapsQuery,
+    mapsHref: mapsQuery ? mapsSearchUrl(mapsQuery) : null,
+    embedUrl: mapsQuery ? mapsEmbedUrl(mapsQuery) : null,
     rooms: known?.rooms ?? null,
     floor: floorOf(unitOf(reference)),
   };

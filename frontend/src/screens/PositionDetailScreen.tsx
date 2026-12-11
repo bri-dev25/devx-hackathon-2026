@@ -95,7 +95,7 @@ export function PositionDetailScreen() {
             {fill(t.specs.installments, { paid: position.paidInstallments, total: position.totalInstallments })}
           </strong>
         </div>
-        <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(ratioPercent(position.paidAmount, position.totalPrice))} aria-label={t.positions.contributed}>
+        <div className="progress good" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(ratioPercent(position.paidAmount, position.totalPrice))} aria-label={t.positions.contributed}>
           <span style={{ width: `${ratioPercent(position.paidAmount, position.totalPrice)}%` }} />
         </div>
         <p className="lede">
@@ -108,17 +108,19 @@ export function PositionDetailScreen() {
 
       <section className="section">
         <h2>{t.detail.location}</h2>
-        <p>{look.address ?? position.propertyReference}</p>
-        {look.mapsHref ? (
-          <p>
+        <div className="location-line">
+          <p>{look.address ?? position.propertyReference}</p>
+          {look.mapsHref ? (
             <a href={look.mapsHref} target="_blank" rel="noreferrer">
               {t.detail.seeMap}
             </a>
-          </p>
-        ) : null}
-        <div className="map-block">
-          <img src={look.map} alt="" />
+          ) : null}
         </div>
+        {look.embedUrl ? (
+          <div className="map-frame">
+            <iframe title={t.detail.location} src={look.embedUrl} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+          </div>
+        ) : null}
         <p className="muted">{t.detail.mapNote}</p>
       </section>
 

@@ -13,6 +13,9 @@ export function DemoDock() {
     authError === "ACCOUNT_CHANGED" ? t.errors.ACCOUNT_CHANGED.message : authError === "DEMO_SWITCH" ? t.demo.switchFailed : authError;
   return (
     <section className="demo-dock" aria-label={t.demo.banner}>
+      <span className="demo-kicker" data-testid="demo-banner">
+        Demo:
+      </span>
       <div className="actor-list" role="radiogroup" aria-label={t.demo.roleLabel}>
         {DEMO_ACTOR_LIST.map((actor) => (
           <button
@@ -20,19 +23,18 @@ export function DemoDock() {
             type="button"
             role="radio"
             aria-checked={actor.id === demo.actorId}
-            title={t.actors[actor.id].hint}
+            title={t.actors[actor.id].name}
             data-testid={`actor-${actor.id}`}
             disabled={demo.busy}
             onClick={() => void demo.switchActor(actor.id)}
           >
-            <strong>{t.actors[actor.id].name}</strong>
-            <span>{t.actors[actor.id].hint}</span>
+            {t.actors[actor.id].short}
           </button>
         ))}
       </div>
       {authCopy ? <p className="form-error">{authCopy}</p> : null}
-      <details>
-        <summary>{t.demo.scenarios}</summary>
+      <details className="demo-more">
+        <summary aria-label={t.demo.scenarios}>···</summary>
         <div className="faults">
           {FAULTS.map((id) => (
             <button key={id} type="button" className="button" onClick={() => demo.setFault(id)}>

@@ -8,6 +8,17 @@ import { formatRatio } from "../lib/money";
 import { propertyLook } from "../presentation/propertyLook";
 import { formatMoney, Progress } from "./ui";
 
+function FeatureTitle({ reference }: { reference: string }) {
+  const split = reference.split(" · ");
+  if (split.length < 2) return reference;
+  const unit = split.pop();
+  return (
+    <>
+      {split.join(" · ")} <span className="unit">· {unit}</span>
+    </>
+  );
+}
+
 export function VerifiedMark() {
   return (
     <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
@@ -85,13 +96,18 @@ export function PropertyCard({
         </div>
       </div>
       <div className="property-body">
-        <h2>{reference}</h2>
         {featured ? (
-          <p className="paid-figure">
-            <span>{t.positions.contributed}</span>
-            <strong className="display-num">{formatMoney(paidAmount, asset, locale)}</strong>
-          </p>
-        ) : null}
+          <div className="feature-head">
+            <h2>
+              <FeatureTitle reference={reference} />
+            </h2>
+            <p className="paid-figure">
+              <strong className="display-num">{formatMoney(paidAmount, asset, locale)}</strong>
+            </p>
+          </div>
+        ) : (
+          <h2>{reference}</h2>
+        )}
         <SpecLine reference={reference} />
         {featured ? null : (
           <>
@@ -104,7 +120,7 @@ export function PropertyCard({
                 </span>
                 <span className="display-num">{formatRatio(paidAmount, totalPrice, locale)}</span>
               </div>
-              <Progress paid={paidAmount} total={totalPrice} />
+              <Progress paid={paidAmount} total={totalPrice} tone={rightTone === "warn" ? "warn" : "good"} />
             </div>
             <div className="metric-grid">
               <div>
@@ -118,9 +134,11 @@ export function PropertyCard({
             </div>
           </>
         )}
-        <DeveloperRow name={developerName} />
+        <div className="dev-line">
+          <DeveloperRow name={developerName} />
+        </div>
         {href && actionLabel ? (
-          <Link className="button block" to={href}>
+          <Link className="button primary block" to={href}>
             {actionLabel}
           </Link>
         ) : null}

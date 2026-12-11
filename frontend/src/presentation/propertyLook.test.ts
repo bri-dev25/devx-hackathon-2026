@@ -13,17 +13,20 @@ describe("property presentation", () => {
     const belgrano = propertyLook("Belgrano Gardens · 3C");
     const unknown = propertyLook("Torre Norte · 1A");
 
-    expect(palermo.image).toBe("/buildings/palermo.svg");
-    expect(palermo.map.startsWith("/maps/")).toBe(true);
+    expect(palermo.image).toBe("/images/palermo-residence.jpg");
+    expect(palermo.embedUrl).toContain("maps.google.com/maps?q=Thames+2450");
+    expect(palermo.mapsHref).toContain("google.com/maps");
     expect(palermo.neighborhood).toBe("Palermo");
     expect(palermo.rooms).toBe(2);
     expect(palermo.floor).toBe(4);
 
-    expect(belgrano.image).toBe("/buildings/belgrano.svg");
+    expect(belgrano.image).toBe("/images/belgrano-gardens.jpg");
+    expect(belgrano.embedUrl).toContain("Belgrano");
     expect(belgrano.floor).toBe(3);
     expect(belgrano.rooms).toBe(3);
 
-    expect(unknown.image).toBe("/buildings/generic.svg");
+    expect(unknown.image).toBe("/images/generic-residence.jpg");
+    expect(unknown.embedUrl).toBeNull();
     expect(unknown.rooms).toBeNull();
     expect(unknown.address).toBeNull();
     expect(unknown.floor).toBe(1);

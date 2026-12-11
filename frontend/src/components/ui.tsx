@@ -147,11 +147,11 @@ export function Banner({ tone, title, children }: { tone: Tone; title: string; c
   );
 }
 
-export function Progress({ paid, total }: { paid: Amount; total: Amount }) {
+export function Progress({ paid, total, tone = "good" }: { paid: Amount; total: Amount; tone?: "good" | "warn" }) {
   const value = Math.max(0, Math.min(100, ratioPercent(paid, total)));
   return (
     <div
-      className="progress"
+      className={`progress ${tone}`}
       role="progressbar"
       aria-valuemin={0}
       aria-valuemax={100}

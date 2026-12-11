@@ -49,7 +49,7 @@ describe("Circle screens", () => {
     fireEvent.click(screen.getByRole("button", { name: "Comprador A" }));
     await screen.findByRole("heading", { name: "Tu cuenta" }, { timeout: 15000 });
 
-    fireEvent.click(screen.getByRole("link", { name: "Mis departamentos" }));
+    fireEvent.click(screen.getByRole("link", { name: "Departamentos" }));
     expect((await screen.findByRole("heading", { name: "Palermo Residence · 4B" }, { timeout: 8000 })).textContent).toContain(
       "Palermo Residence",
     );

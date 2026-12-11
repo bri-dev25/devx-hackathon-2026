@@ -37,25 +37,18 @@ export function Shell() {
       </header>
       {session ? (
         <div className="subbar">
-          <div className="bar-inner">
-            <nav className="side-nav" aria-label={t.nav.positions}>
-              {links.map((link) => (
-                <NavLink key={link.to} to={link.to}>
-                  {link.label}
-                </NavLink>
-              ))}
-            </nav>
-            {mode === "demo" ? <DemoDock /> : null}
-          </div>
+          <nav className="side-nav" aria-label={t.nav.positions}>
+            {links.map((link) => (
+              <NavLink key={link.to} to={link.to}>
+                {link.label}
+              </NavLink>
+            ))}
+          </nav>
+          {mode === "demo" ? <DemoDock /> : null}
         </div>
       ) : null}
       <main>
         <div className="canvas" key={session?.userId ?? "signed-out"}>
-          {mode === "demo" ? (
-            <p className="demo-banner" data-testid="demo-banner">
-              {t.demo.banner}
-            </p>
-          ) : null}
           <Outlet />
           <footer className="legal">
             {t.legal}

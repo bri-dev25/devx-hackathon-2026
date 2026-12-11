@@ -34,7 +34,7 @@ export type Messages = {
     switchFailed: string;
     faults: Record<"INSUFFICIENT_FUNDS" | "TRANSACTION_EXPIRED" | "STALE_STATE" | "FORBIDDEN" | "SUBMISSION_UNKNOWN", string>;
   };
-  actors: Record<"mock_developer" | "mock_buyer_a" | "mock_buyer_b", { name: string; hint: string }>;
+  actors: Record<"mock_developer" | "mock_buyer_a" | "mock_buyer_b", { name: string; short: string; hint: string }>;
   home: {
     eyebrow: string;
     headline: string;
@@ -342,7 +342,7 @@ const errorsEs: ErrorCopy = {
 export const es: Messages = {
   langLabel: "Idioma",
   brand: "Cedo mi pozo",
-  nav: { offers: "Ofertas", positions: "Mis departamentos", transfers: "Cesiones", account: "Cuenta" },
+  nav: { offers: "Ofertas", positions: "Departamentos", transfers: "Cesiones", account: "Cuenta" },
   demo: {
     banner: "Modo demo / datos simulados",
     roleLabel: "Identidad de demostración",
@@ -363,9 +363,9 @@ export const es: Messages = {
     },
   },
   actors: {
-    mock_developer: { name: "Desarrolladora", hint: "Emite la oferta de ejemplo y aprueba cesiones" },
-    mock_buyer_a: { name: "Comprador A", hint: "Titular de Palermo Residence · 4B" },
-    mock_buyer_b: { name: "Comprador B", hint: "Puede recibir la cesión de ejemplo" },
+    mock_developer: { name: "Desarrolladora", short: "Desarrolladora", hint: "Emite la oferta de ejemplo y aprueba cesiones" },
+    mock_buyer_a: { name: "Comprador A", short: "Comp. A", hint: "Titular de Palermo Residence · 4B" },
+    mock_buyer_b: { name: "Comprador B", short: "Comp. B", hint: "Puede recibir la cesión de ejemplo" },
   },
   home: {
     eyebrow: "Respaldo inmobiliario y pagos verificados",
@@ -442,7 +442,7 @@ export const es: Messages = {
     contact: "Contacto",
     paidLine: "Pagado: {paid} · Restante: {remaining}",
     location: "Ubicación",
-    seeMap: "Ver mapa",
+    seeMap: "Ver en Google Maps",
     mapNote: "Vista ilustrativa del barrio. La dirección de la obra se pacta en el contrato.",
     recent: "Últimas cuotas",
     downPayment: "Anticipo",
@@ -715,7 +715,7 @@ const errorsEn: ErrorCopy = {
 export const en: Messages = {
   langLabel: "Language",
   brand: "Cedo mi pozo",
-  nav: { offers: "Offers", positions: "My apartments", transfers: "Transfers", account: "Account" },
+  nav: { offers: "Offers", positions: "Apartments", transfers: "Transfers", account: "Account" },
   demo: {
     banner: "Demo mode / simulated data",
     roleLabel: "Demo identity",
@@ -736,9 +736,9 @@ export const en: Messages = {
     },
   },
   actors: {
-    mock_developer: { name: "Developer", hint: "Issues the sample offer and approves transfers" },
-    mock_buyer_a: { name: "Buyer A", hint: "Holds Palermo Residence · 4B" },
-    mock_buyer_b: { name: "Buyer B", hint: "Can receive the sample transfer" },
+    mock_developer: { name: "Developer", short: "Developer", hint: "Issues the sample offer and approves transfers" },
+    mock_buyer_a: { name: "Buyer A", short: "Buyer A", hint: "Holds Palermo Residence · 4B" },
+    mock_buyer_b: { name: "Buyer B", short: "Buyer B", hint: "Can receive the sample transfer" },
   },
   home: {
     eyebrow: "Real-estate backing and verified payments",
@@ -815,7 +815,7 @@ export const en: Messages = {
     contact: "Contact",
     paidLine: "Paid: {paid} · Remaining: {remaining}",
     location: "Location",
-    seeMap: "View map",
+    seeMap: "View on Google Maps",
     mapNote: "Illustrated neighborhood view. The construction address lives in the contract.",
     recent: "Latest installments",
     downPayment: "Down payment",
@@ -1088,7 +1088,7 @@ const errorsPt: ErrorCopy = {
 export const pt: Messages = {
   langLabel: "Idioma",
   brand: "Cedo mi pozo",
-  nav: { offers: "Ofertas", positions: "Meus apartamentos", transfers: "Cessões", account: "Conta" },
+  nav: { offers: "Ofertas", positions: "Apartamentos", transfers: "Cessões", account: "Conta" },
   demo: {
     banner: "Modo demo / dados simulados",
     roleLabel: "Identidade de demonstração",
@@ -1109,9 +1109,9 @@ export const pt: Messages = {
     },
   },
   actors: {
-    mock_developer: { name: "Incorporadora", hint: "Emite a oferta de exemplo e aprova cessões" },
-    mock_buyer_a: { name: "Comprador A", hint: "Titular de Palermo Residence · 4B" },
-    mock_buyer_b: { name: "Comprador B", hint: "Pode receber a cessão de exemplo" },
+    mock_developer: { name: "Incorporadora", short: "Incorporadora", hint: "Emite a oferta de exemplo e aprova cessões" },
+    mock_buyer_a: { name: "Comprador A", short: "Comp. A", hint: "Titular de Palermo Residence · 4B" },
+    mock_buyer_b: { name: "Comprador B", short: "Comp. B", hint: "Pode receber a cessão de exemplo" },
   },
   home: {
     eyebrow: "Lastro imobiliário e pagamentos verificados",
@@ -1188,7 +1188,7 @@ export const pt: Messages = {
     contact: "Contato",
     paidLine: "Pago: {paid} · Restante: {remaining}",
     location: "Localização",
-    seeMap: "Ver mapa",
+    seeMap: "Ver no Google Maps",
     mapNote: "Vista ilustrativa do bairro. O endereço da obra fica no contrato.",
     recent: "Últimas parcelas",
     downPayment: "Entrada",
