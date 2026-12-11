@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" role="img">
-  <rect width="800" height="520" fill="#F7FBFF"/>
-  <rect x="90" y="50" width="620" height="420" fill="none" stroke="#1C132C" stroke-width="4"/>
-  <path d="M90 230 H710 M400 50 V470" fill="none" stroke="#1C132C" stroke-width="3"/>
-  <text x="180" y="150" fill="#434763" font-family="Inter, sans-serif" font-size="22">estar</text>
-  <text x="500" y="150" fill="#434763" font-family="Inter, sans-serif" font-size="22">dormitorio</text>
-  <text x="180" y="360" fill="#434763" font-family="Inter, sans-serif" font-size="22">cocina</text>
-  <text x="500" y="360" fill="#434763" font-family="Inter, sans-serif" font-size="22">baño</text>
-</svg>

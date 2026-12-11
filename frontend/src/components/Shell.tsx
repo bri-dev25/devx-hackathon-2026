@@ -1,68 +1,76 @@
 import { NavLink, Outlet } from "react-router-dom";
 
 import { useApp } from "../app/AppContext";
-import { LOCALES } from "../i18n/messages";
-import { useI18n } from "../i18n/I18nProvider";
-import { DemoDock } from "./DemoDock";
+import { useI18n } from "../i18n/LanguageProvider";
+import type { Locale } from "../i18n/messages";
+import { DemoStrip } from "./DemoDock";
+
+const LINKS = [
+  { to: "/offers", label: "nav.offers" },
+  { to: "/positions", label: "nav.units" },
+  { to: "/transfers", label: "nav.transfers" },
+] as const;
+
+const LOCALES: Locale[] = ["es", "en", "pt"];
 
 export function Shell() {
   const { mode, session, demo } = useApp();
   const { t, locale, setLocale } = useI18n();
-  const links = [
-    { to: "/offers", label: t.nav.offers },
-    { to: "/positions", label: t.nav.positions },
-    { to: "/transfers", label: t.nav.transfers },
-    { to: "/connect", label: t.nav.account },
-  ];
   return (
     <div className="app">
-      <header className="topbar">
-        <div className="bar-inner">
-          <NavLink to={session ? "/positions" : "/connect"} className="brand">
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="#2775CA" d="M3.5 20.5V9.2L12 3.5l8.5 5.7v11.3h-17z" />
-              <path fill="#fff" d="M9 20.5v-6h6v6" />
-              <path fill="#B5E1FF" d="M7 11h2.2v2.2H7zm3.9 0H13v2.2h-2.1zm3.9 0H17v2.2h-2.2z" />
-            </svg>
-            {t.brand}
+      <div className="chrome">
+        <div className="chrome-inner">
+          <header className="topbar">
+          <NavLink to={session ? "/" : "/connect"} className="brand">
+            <LogoMark />
+            <span>{t("brand")}</span>
           </NavLink>
-          <div className="lang-switch" role="radiogroup" aria-label={t.langLabel}>
+          <div className="lang" role="group" aria-label="ES | EN | PT">
             {LOCALES.map((code) => (
-              <button key={code} type="button" role="radio" aria-checked={locale === code} onClick={() => setLocale(code)}>
+              <button
+                key={code}
+                type="button"
+                aria-pressed={locale === code}
+                data-testid={`lang-${code}`}
+                onClick={() => setLocale(code)}
+              >
                 {code.toUpperCase()}
               </button>
             ))}
           </div>
+          </header>
+          <nav className="tabs" aria-label={t("nav.label")}>
+            {LINKS.map((link) => (
+              <NavLink key={link.to} to={link.to}>
+                {t(link.label)}
+              </NavLink>
+            ))}
+            <NavLink to="/connect">{t("nav.account")}</NavLink>
+          </nav>
         </div>
-      </header>
-      {session ? (
-        <div className="subbar">
-          <div className="bar-inner">
-            <nav className="side-nav" aria-label={t.nav.positions}>
-              {links.map((link) => (
-                <NavLink key={link.to} to={link.to}>
-                  {link.label}
-                </NavLink>
-              ))}
-            </nav>
-            {mode === "demo" ? <DemoDock /> : null}
+        {mode === "demo" ? <DemoStrip /> : null}
+      </div>
+      <main className="workspace">
+        <div className="frame">
+          <div className="canvas" key={session?.userId ?? "signed-out"}>
+            <Outlet />
           </div>
-        </div>
-      ) : null}
-      <main>
-        <div className="canvas" key={session?.userId ?? "signed-out"}>
-          {mode === "demo" ? (
-            <p className="demo-banner" data-testid="demo-banner">
-              {t.demo.banner}
-            </p>
-          ) : null}
-          <Outlet />
           <footer className="legal">
-            {t.legal}
-            {demo ? t.legalDemo : null}
+            {t("legal")}
+            {demo ? t("legal.demo") : null}
           </footer>
         </div>
       </main>
     </div>
+  );
+}
+
+function LogoMark() {
+  return (
+    <svg className="logo-mark" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <rect width="24" height="24" rx="6" fill="#2775CA" />
+      <path d="M6 17.5V9.2L12 6.2l6 3V17.5" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M9.2 17.5v-4.2h5.6v4.2" fill="none" stroke="#fff" strokeWidth="1.6" />
+    </svg>
   );
 }

@@ -4,16 +4,16 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import type { Position, TransferQuote } from "../../../sdk/types";
 
 import { useApp } from "../app/AppContext";
+import { useI18n } from "../i18n/LanguageProvider";
 import { useBusy } from "../components/useBusy";
-import { CopyLink, ErrorNote, Loading, Money, Page, Row, Rows } from "../components/ui";
-import { useI18n } from "../i18n/I18nProvider";
+import { Card, CopyLink, ErrorNote, Loading, Money, Page, Row, Rows } from "../components/ui";
 import { parseMajorUnits } from "../lib/money";
 
 export function TransferFormScreen() {
   const { positionId = "" } = useParams();
   const navigate = useNavigate();
   const { sdk, mode } = useApp();
-  const { t, fill } = useI18n();
+  const { t } = useI18n();
   const { pending, error, run } = useBusy();
   const [position, setPosition] = useState<Position | null>(null);
   const [loadError, setLoadError] = useState<unknown>(null);
@@ -40,7 +40,7 @@ export function TransferFormScreen() {
 
   if (loadError) {
     return (
-      <Page title={t.transferForm.title}>
+      <Page title={t("transfer.title")}>
         <ErrorNote error={loadError} />
       </Page>
     );
@@ -49,16 +49,21 @@ export function TransferFormScreen() {
   const amount = parseMajorUnits(price, position.asset.decimals);
 
   return (
-    <Page title={t.transferForm.title} lede={fill(t.transferForm.lede, { unit: position.propertyReference })}>
-      <Rows>
-        <Row label={t.transferForm.debt}>
-          <Money amount={position.outstandingAmount} asset={position.asset} />
-        </Row>
-        <Row label={t.transferForm.paidCount}>
-          {position.paidInstallments} / {position.totalInstallments}
-        </Row>
-        <Row label={t.transferForm.revision}>{position.revision}</Row>
-      </Rows>
+    <Page
+      title={t("transfer.askTitle")}
+      lede={t("transfer.askLede", { reference: position.propertyReference })}
+    >
+      <Card title={t("transfer.position")}>
+        <Rows>
+          <Row label={t("transfer.debtMoves")}>
+            <Money amount={position.outstandingAmount} asset={position.asset} />
+          </Row>
+          <Row label={t("transfer.paidCount")}>
+            {t("transfer.paidOf", { paid: position.paidInstallments, total: position.totalInstallments })}
+          </Row>
+          <Row label={t("transfer.revision")}>{position.revision}</Row>
+        </Rows>
+      </Card>
       <form
         className="form"
         onSubmit={(event) => {
@@ -76,60 +81,61 @@ export function TransferFormScreen() {
           });
         }}
       >
-        <label className="field">
-          {t.transferForm.buyer}
-          <input
-            value={buyer}
-            placeholder={mode === "demo" ? "mock_buyer_b" : "addr_test…"}
-            onChange={(event) => {
-              setBuyer(event.target.value);
-              setQuote(null);
-            }}
-            required
-          />
-        </label>
-        <label className="field">
-          {fill(t.transferForm.price, { symbol: position.asset.symbol })}
-          <input
-            inputMode="decimal"
-            value={price}
-            onChange={(event) => {
-              setPrice(event.target.value);
-              setQuote(null);
-            }}
-            required
-          />
-        </label>
-        {!amount ? <p className="form-error">{t.transferForm.invalidPrice}</p> : null}
-        <button className="button block" type="submit" disabled={pending || !amount}>
-          {pending && !quote ? t.transferForm.quoting : t.transferForm.quote}
-        </button>
+        <Card title={t("transfer.private")}>
+          <label className="field">
+            {t("transfer.buyerWallet")}
+            <input
+              value={buyer}
+              placeholder={mode === "demo" ? "mock_buyer_b" : "addr_test…"}
+              onChange={(event) => {
+                setBuyer(event.target.value);
+                setQuote(null);
+              }}
+              required
+            />
+          </label>
+          <label className="field">
+            {t("transfer.askPrice", { symbol: position.asset.symbol })}
+            <input
+              inputMode="decimal"
+              value={price}
+              onChange={(event) => {
+                setPrice(event.target.value);
+                setQuote(null);
+              }}
+              required
+            />
+          </label>
+          {!amount ? <p className="form-error">{t("transfer.badPrice")}</p> : null}
+          <button className="button" type="submit" disabled={pending || !amount}>
+            {pending ? t("transfer.quoting") : t("transfer.quote")}
+          </button>
+        </Card>
       </form>
       {quote ? (
-        <section className="section">
-          <h2>{t.transfer.pay}</h2>
+        <Card title={t("transfer.settlement")}>
           <Rows>
-            <Row label={t.transfer.price}>
+            <Row label={t("transfer.price")}>
               <Money amount={quote.transferPrice} asset={quote.asset} />
             </Row>
-            <Row label={t.transferForm.fee}>
+            <Row label={t("transfer.devFee")}>
               <Money amount={quote.developerFee} asset={quote.asset} />
             </Row>
-            <Row label={t.transferForm.net}>
+            <Row label={t("transfer.sellerNet")}>
               <Money amount={quote.sellerProceeds} asset={quote.asset} />
             </Row>
-            <Row label={t.transferForm.buyerPays}>
+            <Row label={t("transfer.buyerPayment")}>
               <Money amount={quote.buyerPayment} asset={quote.asset} />
             </Row>
-            <Row label={t.transferForm.debtContinues}>
+            <Row label={t("transfer.debtContinues")}>
               <Money amount={quote.outstandingAmount} asset={quote.asset} />
             </Row>
-            <Row label={t.transferForm.remaining}>{quote.remainingInstallments.length}</Row>
+            <Row label={t("transfer.remaining")}>{quote.remainingInstallments.length}</Row>
           </Rows>
-          <p className="muted">{t.transferForm.feeNote}</p>
+          <p className="muted">{t("transfer.feeLater")}</p>
           <button
             type="button"
-            className="button primary block"
+            className="button primary"
             data-testid="create-transfer"
             disabled={pending || !amount}
             onClick={() =>
@@ -146,21 +152,20 @@ export function TransferFormScreen() {
               })
             }
           >
-            {pending ? t.transferForm.creating : t.transferForm.create}
+            {t("transfer.create")}
           </button>
-        </section>
+        </Card>
       ) : null}
       {createdUrl && createdId ? (
-        <section className="section">
-          <h2>{t.transferForm.link}</h2>
+        <Card title={t("transfer.link")}>
           <CopyLink url={createdUrl} />
           <Link className="button" to={`/transfers/${createdId}`}>
-            {t.transferForm.open}
+            {t("transfer.openRequest")}
           </Link>
           <button type="button" className="button ghost" onClick={() => navigate(`/transfers/${createdId}`)}>
-            {t.transferForm.open}
+            {t("transfer.continue")}
           </button>
-        </section>
+        </Card>
       ) : null}
       <ErrorNote error={error} />
     </Page>

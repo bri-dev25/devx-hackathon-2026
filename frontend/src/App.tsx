@@ -1,10 +1,11 @@
-import { Navigate, Outlet, Route, Routes, useSearchParams } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 
 import { AppProvider, useApp } from "./app/AppContext";
 import { Shell } from "./components/Shell";
 import { Loading, Page } from "./components/ui";
-import { useI18n } from "./i18n/I18nProvider";
+import { useI18n } from "./i18n/LanguageProvider";
 import { ConnectScreen } from "./screens/ConnectScreen";
+import { HomeScreen } from "./screens/HomeScreen";
 import { OfferDetailScreen } from "./screens/OfferDetailScreen";
 import { OfferFormScreen } from "./screens/OfferFormScreen";
 import { OffersScreen } from "./screens/OffersScreen";
@@ -19,7 +20,7 @@ export function App() {
     <AppProvider>
       <Routes>
         <Route element={<Shell />}>
-          <Route index element={<HomeRedirect />} />
+          <Route index element={<HomeRoute />} />
           <Route path="/connect" element={<ConnectScreen />} />
           <Route element={<Gate />}>
             <Route path="/offers" element={<OffersScreen />} />
@@ -41,20 +42,20 @@ export function App() {
 function Gate() {
   const { booting, session } = useApp();
   const { t } = useI18n();
-  if (booting) return <Loading label={t.common.preparing} />;
+  if (booting) return <Loading label={t("loading.session")} />;
   if (!session) return <ConnectScreen />;
   return <Outlet />;
 }
 
-function HomeRedirect() {
+function HomeRoute() {
   const { booting, session } = useApp();
   const { t } = useI18n();
-  const [params] = useSearchParams();
-  if (booting) return <Loading label={t.common.preparing} />;
-  return <Navigate to={{ pathname: session ? "/offers" : "/connect", search: params.toString() }} replace />;
+  if (booting) return <Loading label={t("loading.session")} />;
+  if (!session) return <Navigate to="/connect" replace />;
+  return <HomeScreen />;
 }
 
 function Missing() {
   const { t } = useI18n();
-  return <Page title={t.notFound.title} lede={t.notFound.lede} />;
+  return <Page title={t("missing.title")} lede={t("missing.lede")} />;
 }

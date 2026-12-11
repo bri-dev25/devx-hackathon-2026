@@ -2,128 +2,108 @@ import { Link } from "react-router-dom";
 
 import type { Amount, Asset } from "../../../sdk/types";
 
-import { useI18n } from "../i18n/I18nProvider";
-import { formatIsoDate } from "../lib/dates";
-import { formatRatio } from "../lib/money";
-import { propertyLook } from "../presentation/propertyLook";
-import { formatMoney, Progress } from "./ui";
-
-export function VerifiedMark() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-      <circle cx="8" cy="8" r="8" fill="#E6FBF1" />
-      <path d="M4.5 8.2 6.7 10.4 11.5 5.6" fill="none" stroke="#0E9F6E" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-export function SpecLine({ reference, delivery }: { reference: string; delivery?: string | null }) {
-  const { t, fill, locale } = useI18n();
-  const look = propertyLook(reference);
-  const parts: string[] = [];
-  if (look.neighborhood && look.city) parts.push(fill(t.specs.place, { neighborhood: look.neighborhood, city: look.city }));
-  if (look.rooms) parts.push(fill(t.specs.rooms, { count: look.rooms }));
-  if (look.floor) parts.push(fill(t.specs.floor, { floor: look.floor }));
-  if (delivery) parts.push(fill(t.specs.delivery, { when: formatIsoDate(delivery, locale).replace(/\sde\s/g, " ") }));
-  if (parts.length === 0) return null;
-  return <p className="specs-line">{parts.join(" · ")}</p>;
-}
-
-export function DeveloperRow({ address, name }: { address?: string; name?: string }) {
-  const { t } = useI18n();
-  const who = name && name !== t.actors.mock_developer.name && name !== t.pills.verified ? name : null;
-  return (
-    <div className="dev-row">
-      <VerifiedMark />
-      <span>{t.pills.verified}</span>
-      {who ? <span className="who">{who}</span> : null}
-      {!who && address && address !== "mock_developer" ? <span className="who">{address}</span> : null}
-    </div>
-  );
-}
+import { useI18n } from "../i18n/LanguageProvider";
+import { formatAmount, formatRatio } from "../lib/money";
+import { copy, propertyProfile } from "../lib/properties";
+import { Progress } from "./ui";
 
 export function PropertyCard({
   reference,
+  amount,
+  amountCaption,
   asset,
-  paidAmount,
-  totalPrice,
-  paidInstallments,
-  totalInstallments,
-  nextDue,
-  developerName,
-  leftPill,
-  rightPill,
-  rightTone = "good",
+  pills,
   href,
-  actionLabel,
-  featured = false,
+  cta,
+  primary = false,
+  progress,
 }: {
   reference: string;
+  amount: Amount;
+  amountCaption: string;
   asset: Pick<Asset, "symbol" | "decimals">;
-  paidAmount: Amount;
-  totalPrice: Amount;
-  paidInstallments: number;
-  totalInstallments: number;
-  nextDue?: string | null;
-  developerName?: string;
-  leftPill: string;
-  rightPill: string;
-  rightTone?: "good" | "warn" | "info" | "neutral";
-  href?: string;
-  actionLabel?: string;
-  featured?: boolean;
+  pills: { label: string; tone?: "good" | "warn" }[];
+  href: string;
+  cta: string;
+  primary?: boolean;
+  progress?: { paid: Amount; total: Amount; tone: "good" | "warn" };
 }) {
   const { t, locale } = useI18n();
-  const look = propertyLook(reference);
+  const profile = propertyProfile(reference);
   return (
     <article className="property-card">
-      <div className="photo-wrap">
-        <img src={look.image} alt="" />
+      <div className="property-photo">
+        <img src={profile.photo} alt={profile.name} data-testid="building-photo" />
         <div className="photo-pills">
-          <span className="chip info">{leftPill}</span>
-          <span className={`chip ${rightTone}`}>{rightPill}</span>
+          {pills.map((pill) => (
+            <span key={pill.label} data-tone={pill.tone ?? "neutral"}>
+              {pill.label}
+            </span>
+          ))}
         </div>
       </div>
       <div className="property-body">
-        <h2>{reference}</h2>
-        {featured ? (
-          <p className="paid-figure">
-            <span>{t.positions.contributed}</span>
-            <strong className="display-num">{formatMoney(paidAmount, asset, locale)}</strong>
+        <div className="title-row">
+          <h2>{profile.name}</h2>
+          <p className="paid-amount">
+            <span className="money-value">{formatAmount(amount, asset.decimals)}</span>{" "}
+            <span className="money-symbol">USD</span>
+            <small>{amountCaption}</small>
           </p>
+        </div>
+        <p className="specs">{copy(locale, profile.specs)}</p>
+        {progress ? (
+          <div className="plan-progress">
+            <Progress paid={progress.paid} total={progress.total} tone={progress.tone} />
+            <span>{formatRatio(progress.paid, progress.total, locale)}</span>
+          </div>
         ) : null}
-        <SpecLine reference={reference} />
-        {featured ? null : (
-          <>
+        <dl className="plan">
+          <div>
+            <dt>{t("plan.listed")}</dt>
+            <dd>{copy(locale, profile.listed)}</dd>
+          </div>
+          <div>
+            <dt>{t("plan.down")}</dt>
+            <dd>{copy(locale, profile.down)}</dd>
+          </div>
+          <div>
+            <dt>{t("plan.value")}</dt>
+            <dd>{copy(locale, profile.cuota)}</dd>
+          </div>
+          {profile.refuerzo ? (
             <div>
-              <div className="progress-line">
-                <span>
-                  {t.specs.installments
-                    .replace("{paid}", String(paidInstallments))
-                    .replace("{total}", String(totalInstallments))}
-                </span>
-                <span className="display-num">{formatRatio(paidAmount, totalPrice, locale)}</span>
-              </div>
-              <Progress paid={paidAmount} total={totalPrice} />
+              <dt>{t("plan.refuerzo")}</dt>
+              <dd>{copy(locale, profile.refuerzo)}</dd>
             </div>
-            <div className="metric-grid">
-              <div>
-                <span>{t.positions.contributed}</span>
-                <strong>{formatMoney(paidAmount, asset, locale)}</strong>
-              </div>
-              <div>
-                <span>{t.positions.nextDue}</span>
-                <strong>{nextDue ? formatIsoDate(nextDue, locale) : t.positions.noneDue}</strong>
-              </div>
-            </div>
-          </>
-        )}
-        <DeveloperRow name={developerName} />
-        {href && actionLabel ? (
-          <Link className="button block" to={href}>
-            {actionLabel}
-          </Link>
-        ) : null}
+          ) : null}
+          <div>
+            <dt>{t("plan.delivery")}</dt>
+            <dd>{copy(locale, profile.delivery)}</dd>
+          </div>
+        </dl>
+        <hr className="hairline" />
+        <div className="developer-row">
+          <span className="check" aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="14" height="14">
+              <path
+                d="M3.5 8.2 6.4 11 12.5 4.8"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </span>
+          <span>{copy(locale, profile.source)}</span>
+        </div>
+        <a className="listing-link" href={profile.listingUrl} target="_blank" rel="noreferrer" data-testid="remax-link">
+          {t("plan.listing")}
+        </a>
+        <Link className={primary ? "button primary block" : "button block"} to={href}>
+          {cta}
+        </Link>
       </div>
     </article>
   );

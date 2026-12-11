@@ -12,8 +12,13 @@ import type {
 
 import { ProtocolError } from "../lib/errors";
 import { canonicalAgreement } from "./agreement";
+import { addMonths } from "../lib/dates";
 import {
   ACTIVE_OFFER_ID,
+  BESARE_DOCUMENT_ID,
+  BESARE_POSITION_ID,
+  CABALLITO_DOCUMENT_ID,
+  CABALLITO_OFFER_ID,
   DEMO_ACTORS,
   DEMO_ASSET,
   DEMO_DOCUMENT_ID,
@@ -52,7 +57,7 @@ export type StoredDocument = {
 };
 
 export type World = {
-  schema: 1;
+  schema: 2;
   session: Session | null;
   sessionAddressHex: string | null;
   challenges: Record<string, { challenge: AuthChallenge; networkId: number; used: boolean }>;
@@ -87,18 +92,120 @@ export function browserStorage(): KeyValueStorage {
 
 const ACTIVE_DOCUMENT = [
   "Cedo mi pozo — documento de demostración",
-  "Referencia: Palermo Residence · 4B",
+  "Referencia: Rojas 1798 · Villa Crespo",
+  "Archivo ficticio. No es un instrumento jurídico ni acredita la propiedad del inmueble.",
+].join("\n");
+
+const BESARE_DOCUMENT = [
+  "Cedo mi pozo — documento de demostración",
+  "Referencia: Besares 2300 · Núñez",
   "Archivo ficticio. No es un instrumento jurídico ni acredita la propiedad del inmueble.",
 ].join("\n");
 
 const OPEN_DOCUMENT = [
   "Cedo mi pozo — documento de demostración",
-  "Referencia: Belgrano Gardens · 3C",
+  "Referencia: Dr. Pedro Ignacio Rivera 2900 · Belgrano",
   "Oferta lista para activar. Archivo ficticio.",
 ].join("\n");
 
-function specDueDate(index: number): string {
-  return new Date(Date.UTC(2027, 1 + index, 1)).toISOString().slice(0, 10);
+const CABALLITO_DOCUMENT = [
+  "Cedo mi pozo — documento de demostración",
+  "Referencia: Fragata Sarmiento 62 · Caballito",
+  "Oferta lista para activar. Archivo ficticio.",
+].join("\n");
+
+const MICRO = 1_000_000n;
+
+function usd(whole: bigint): string {
+  return (whole * MICRO).toString();
+}
+
+function equalTerms(start: string, count: number, totalMicro: bigint): { amount: string; dueDate: string }[] {
+  const base = totalMicro / BigInt(count);
+  const extra = totalMicro % BigInt(count);
+  return Array.from({ length: count }, (_, index) => ({
+    amount: (index === count - 1 ? base + extra : base).toString(),
+    dueDate: addMonths(start, index),
+  }));
+}
+
+function fixedTerms(start: string, count: number, each: bigint): { amount: string; dueDate: string }[] {
+  return Array.from({ length: count }, (_, index) => ({
+    amount: (each * MICRO).toString(),
+    dueDate: addMonths(start, index),
+  }));
+}
+
+function markPaid(
+  terms: { amount: string; dueDate: string }[],
+  paidCount: number,
+  positionId: string,
+): Installment[] {
+  return terms.map((term, index) => {
+    const paid = index < paidCount;
+    return {
+      ...term,
+      index: index + 1,
+      status: paid ? "PAID" : "PENDING",
+      paidAt: paid ? new Date(Date.UTC(2026, 0, 15 + index, 15)).toISOString() : null,
+      txHash: paid ? `mocktx-${positionId}-cuota-${index + 1}` : null,
+    };
+  });
+}
+
+function positionFrom(input: {
+  id: string;
+  revision: string;
+  reference: string;
+  developer: Address;
+  holder: Address;
+  total: string;
+  paid: string;
+  down: string;
+  paidCount: number;
+  installments: Installment[];
+  hash: string;
+  document: { id: string; name: string; sha256: string };
+}): Position {
+  const outstanding = (BigInt(input.total) - BigInt(input.paid)).toString();
+  return {
+    id: input.id,
+    revision: input.revision,
+    pendingTransactionSessionId: null,
+    propertyReference: input.reference,
+    tokenId: `token-${input.id}`,
+    developerAddress: input.developer,
+    holderAddress: input.holder,
+    asset: { ...DEMO_ASSET },
+    totalPrice: input.total,
+    paidAmount: input.paid,
+    outstandingAmount: outstanding,
+    paidInstallments: input.paidCount,
+    totalInstallments: input.installments.length,
+    nextInstallment: input.installments[input.paidCount] ?? null,
+    status: "ACTIVE",
+    agreementHash: input.hash,
+    document: input.document,
+    transferFeeBps: 100,
+    installments: input.installments,
+    payments: [
+      {
+        kind: "DOWN_PAYMENT",
+        amount: input.down,
+        paidAt: "2026-01-10T15:00:00.000Z",
+        txHash: `mocktx-${input.id}-anticipo`,
+        installmentIndex: null,
+      },
+      ...input.installments.filter((item) => item.status === "PAID").map((item) => ({
+        kind: "INSTALLMENT" as const,
+        amount: item.amount,
+        paidAt: item.paidAt ?? "2026-02-01T15:00:00.000Z",
+        txHash: item.txHash ?? "",
+        installmentIndex: item.index,
+      })),
+    ],
+    allowedActions: [],
+  };
 }
 
 function textDocument(id: string, name: string, text: string, ownerAddress: Address, sha256: string): StoredDocument {
@@ -109,100 +216,131 @@ function textDocument(id: string, name: string, text: string, ownerAddress: Addr
   };
 }
 
+const ROJAS_REF = "Rojas 1798 · Villa Crespo";
+const BESARE_REF = "Besares 2300 · Núñez";
+const RIVERA_REF = "Dr. Pedro Ignacio Rivera 2900 · Belgrano";
+const CABALLITO_REF = "Fragata Sarmiento 62 · Caballito";
+
 export async function buildFixtures(): Promise<World> {
   const developer = DEMO_ACTORS.mock_developer.address;
   const buyerA = DEMO_ACTORS.mock_buyer_a.address;
-  const terms = Array.from({ length: 40 }, (_, index) => ({
-    amount: "2000000000",
-    dueDate: specDueDate(index),
-  }));
+  const rojasTerms = fixedTerms("2026-01-01", 30, 3070n);
+  const rojasDown = usd(39000n);
+  const rojasTotal = usd(131100n);
+  const rojasPaid = usd(75840n);
+  const besaresTerms = equalTerms("2026-04-01", 24, 105400n * MICRO);
+  const besaresDown = usd(73780n);
+  const besaresTotal = usd(210800n);
+  const besaresPaid = (73780n * MICRO + (105400n * MICRO / 24n) * 9n).toString();
+  const riveraCuotas = fixedTerms("2027-03-01", 24, 3540n);
+  const riveraRefuerzos = [
+    ...fixedTerms("2027-09-01", 3, 5311n),
+    { amount: usd(5318n), dueDate: addMonths("2027-09-01", 3) },
+  ];
+  const riveraTerms = [...riveraCuotas, ...riveraRefuerzos];
+  const riveraDown = usd(70808n);
+  const riveraTotal = usd(177019n);
+  const caballitoTerms = equalTerms("2027-04-01", 36, 69812n * MICRO);
+  const caballitoDown = usd(42788n);
+  const caballitoTotal = usd(112600n);
+
   const activeSha = await sha256Hex(ACTIVE_DOCUMENT);
+  const besaresSha = await sha256Hex(BESARE_DOCUMENT);
   const openSha = await sha256Hex(OPEN_DOCUMENT);
+  const caballitoSha = await sha256Hex(CABALLITO_DOCUMENT);
   const activeHash = await sha256Hex(
     canonicalAgreement({
-      propertyReference: "Palermo Residence · 4B",
+      propertyReference: ROJAS_REF,
       developerAddress: developer,
       buyerAddress: buyerA,
       assetId: DEMO_ASSET.id,
-      totalPrice: "100000000000",
-      downPayment: "20000000000",
+      totalPrice: rojasTotal,
+      downPayment: rojasDown,
       transferFeeBps: 100,
       documentSha256: activeSha,
-      installments: terms,
+      installments: rojasTerms,
+    }),
+  );
+  const besaresHash = await sha256Hex(
+    canonicalAgreement({
+      propertyReference: BESARE_REF,
+      developerAddress: developer,
+      buyerAddress: buyerA,
+      assetId: DEMO_ASSET.id,
+      totalPrice: besaresTotal,
+      downPayment: besaresDown,
+      transferFeeBps: 100,
+      documentSha256: besaresSha,
+      installments: besaresTerms,
     }),
   );
   const openHash = await sha256Hex(
     canonicalAgreement({
-      propertyReference: "Belgrano Gardens · 3C",
+      propertyReference: RIVERA_REF,
       developerAddress: developer,
       buyerAddress: buyerA,
       assetId: DEMO_ASSET.id,
-      totalPrice: "100000000000",
-      downPayment: "20000000000",
+      totalPrice: riveraTotal,
+      downPayment: riveraDown,
       transferFeeBps: 100,
       documentSha256: openSha,
-      installments: terms,
+      installments: riveraTerms,
+    }),
+  );
+  const caballitoHash = await sha256Hex(
+    canonicalAgreement({
+      propertyReference: CABALLITO_REF,
+      developerAddress: developer,
+      buyerAddress: buyerA,
+      assetId: DEMO_ASSET.id,
+      totalPrice: caballitoTotal,
+      downPayment: caballitoDown,
+      transferFeeBps: 100,
+      documentSha256: caballitoSha,
+      installments: caballitoTerms,
     }),
   );
 
-  const paidInstallments: Installment[] = terms.map((term, index) => {
-    const paid = index < 10;
-    return {
-      ...term,
-      index: index + 1,
-      status: paid ? "PAID" : "PENDING",
-      paidAt: paid ? new Date(Date.UTC(2026, 6, 1 + index, 15)).toISOString() : null,
-      txHash: paid ? `mocktx-${DEMO_POSITION_ID}-cuota-${index + 1}` : null,
-    };
-  });
+  const rojasInstallments = markPaid(rojasTerms, 12, DEMO_POSITION_ID);
+  const besaresInstallments = markPaid(besaresTerms, 9, BESARE_POSITION_ID);
 
-  const position: Position = {
+  const position = positionFrom({
     id: DEMO_POSITION_ID,
     revision: DEMO_REVISION,
-    pendingTransactionSessionId: null,
-    propertyReference: "Palermo Residence · 4B",
-    tokenId: "token-pos-demo-001",
-    developerAddress: developer,
-    holderAddress: buyerA,
-    asset: { ...DEMO_ASSET },
-    totalPrice: "100000000000",
-    paidAmount: "40000000000",
-    outstandingAmount: "60000000000",
-    paidInstallments: 10,
-    totalInstallments: 40,
-    nextInstallment: paidInstallments[10],
-    status: "ACTIVE",
-    agreementHash: activeHash,
-    document: { id: DEMO_DOCUMENT_ID, name: "contrato-palermo-4b.txt", sha256: activeSha },
-    transferFeeBps: 100,
-    installments: paidInstallments,
-    payments: [
-      {
-        kind: "DOWN_PAYMENT",
-        amount: "20000000000",
-        paidAt: "2026-06-15T15:00:00.000Z",
-        txHash: `mocktx-${DEMO_POSITION_ID}-anticipo`,
-        installmentIndex: null,
-      },
-      ...paidInstallments.filter((item) => item.status === "PAID").map((item) => ({
-        kind: "INSTALLMENT" as const,
-        amount: item.amount,
-        paidAt: item.paidAt ?? "2026-07-01T15:00:00.000Z",
-        txHash: item.txHash ?? "",
-        installmentIndex: item.index,
-      })),
-    ],
-    allowedActions: [],
-  };
+    reference: ROJAS_REF,
+    developer,
+    holder: buyerA,
+    total: rojasTotal,
+    paid: rojasPaid,
+    down: rojasDown,
+    paidCount: 12,
+    installments: rojasInstallments,
+    hash: activeHash,
+    document: { id: DEMO_DOCUMENT_ID, name: "contrato-rojas-1798.txt", sha256: activeSha },
+  });
+  const besares = positionFrom({
+    id: BESARE_POSITION_ID,
+    revision: "mock-utxo-002#0",
+    reference: BESARE_REF,
+    developer,
+    holder: buyerA,
+    total: besaresTotal,
+    paid: besaresPaid,
+    down: besaresDown,
+    paidCount: 9,
+    installments: besaresInstallments,
+    hash: besaresHash,
+    document: { id: BESARE_DOCUMENT_ID, name: "contrato-besares-2300.txt", sha256: besaresSha },
+  });
 
   const activeOffer: Offer = {
     id: ACTIVE_OFFER_ID,
-    propertyReference: "Palermo Residence · 4B",
+    propertyReference: ROJAS_REF,
     buyerAddress: buyerA,
     assetId: DEMO_ASSET.id,
-    totalPrice: "100000000000",
-    downPayment: "20000000000",
-    installments: terms,
+    totalPrice: rojasTotal,
+    downPayment: rojasDown,
+    installments: rojasTerms,
     transferFeeBps: 100,
     contractDocumentId: DEMO_DOCUMENT_ID,
     developerAddress: developer,
@@ -212,7 +350,7 @@ export async function buildFixtures(): Promise<World> {
     status: "ACTIVE",
     shareUrl: `/offers/${ACTIVE_OFFER_ID}?mode=demo`,
     positionId: DEMO_POSITION_ID,
-    createdAt: "2026-06-01T15:00:00.000Z",
+    createdAt: "2026-01-15T15:00:00.000Z",
     allowedActions: [],
     transactionSessionId: null,
   };
@@ -220,9 +358,12 @@ export async function buildFixtures(): Promise<World> {
   const openOffer: Offer = {
     ...activeOffer,
     id: OPEN_OFFER_ID,
-    propertyReference: "Belgrano Gardens · 3C",
+    propertyReference: RIVERA_REF,
+    totalPrice: riveraTotal,
+    downPayment: riveraDown,
+    installments: riveraTerms,
     contractDocumentId: OPEN_DOCUMENT_ID,
-    document: { id: OPEN_DOCUMENT_ID, name: "contrato-belgrano-3c.txt", sha256: openSha },
+    document: { id: OPEN_DOCUMENT_ID, name: "contrato-rivera-2900.txt", sha256: openSha },
     agreementHash: openHash,
     status: "OPEN",
     shareUrl: `/offers/${OPEN_OFFER_ID}?mode=demo`,
@@ -231,21 +372,38 @@ export async function buildFixtures(): Promise<World> {
     transactionSessionId: null,
   };
 
+  const caballitoOffer: Offer = {
+    ...openOffer,
+    id: CABALLITO_OFFER_ID,
+    propertyReference: CABALLITO_REF,
+    totalPrice: caballitoTotal,
+    downPayment: caballitoDown,
+    installments: caballitoTerms,
+    contractDocumentId: CABALLITO_DOCUMENT_ID,
+    document: { id: CABALLITO_DOCUMENT_ID, name: "contrato-sarmiento-62.txt", sha256: caballitoSha },
+    agreementHash: caballitoHash,
+    shareUrl: `/offers/${CABALLITO_OFFER_ID}?mode=demo`,
+    createdAt: "2026-11-20T15:00:00.000Z",
+  };
+
   const rich = { lovelace: "50000000000", tusd: "500000000000" };
   return {
-    schema: 1,
+    schema: 2,
     session: null,
     sessionAddressHex: null,
     challenges: {},
     documents: {
-      [DEMO_DOCUMENT_ID]: textDocument(DEMO_DOCUMENT_ID, "contrato-palermo-4b.txt", ACTIVE_DOCUMENT, developer, activeSha),
-      [OPEN_DOCUMENT_ID]: textDocument(OPEN_DOCUMENT_ID, "contrato-belgrano-3c.txt", OPEN_DOCUMENT, developer, openSha),
+      [DEMO_DOCUMENT_ID]: textDocument(DEMO_DOCUMENT_ID, "contrato-rojas-1798.txt", ACTIVE_DOCUMENT, developer, activeSha),
+      [BESARE_DOCUMENT_ID]: textDocument(BESARE_DOCUMENT_ID, "contrato-besares-2300.txt", BESARE_DOCUMENT, developer, besaresSha),
+      [OPEN_DOCUMENT_ID]: textDocument(OPEN_DOCUMENT_ID, "contrato-rivera-2900.txt", OPEN_DOCUMENT, developer, openSha),
+      [CABALLITO_DOCUMENT_ID]: textDocument(CABALLITO_DOCUMENT_ID, "contrato-sarmiento-62.txt", CABALLITO_DOCUMENT, developer, caballitoSha),
     },
     offers: {
       [OPEN_OFFER_ID]: openOffer,
+      [CABALLITO_OFFER_ID]: caballitoOffer,
       [ACTIVE_OFFER_ID]: activeOffer,
     },
-    positions: { [DEMO_POSITION_ID]: position },
+    positions: { [DEMO_POSITION_ID]: position, [BESARE_POSITION_ID]: besares },
     transfers: {},
     transactions: {},
     selectedActorId: "mock_developer",
@@ -338,7 +496,7 @@ export class DemoStore {
     if (raw) {
       try {
         const parsed = JSON.parse(raw) as World;
-        if (parsed?.schema === 1 && parsed.offers && parsed.positions) {
+        if (parsed?.schema === 2 && parsed.offers && parsed.positions) {
           this.world = parsed;
           return;
         }

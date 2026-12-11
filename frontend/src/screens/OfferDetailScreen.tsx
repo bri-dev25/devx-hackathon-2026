@@ -4,17 +4,30 @@ import { Link, useParams } from "react-router-dom";
 import type { Offer, TransactionSession } from "../../../sdk/types";
 
 import { useApp } from "../app/AppContext";
+import { useI18n } from "../i18n/LanguageProvider";
 import { SigningPanel } from "../components/SigningPanel";
 import { useBusy } from "../components/useBusy";
-import { AddressValue, Badge, Card, CopyLink, ErrorNote, Fingerprint, Loading, Money, Row, Rows } from "../components/ui";
-import { useI18n } from "../i18n/I18nProvider";
+import {
+  AddressValue,
+  Badge,
+  Card,
+  CopyLink,
+  ErrorNote,
+  Fingerprint,
+  Loading,
+  Money,
+  Page,
+  Row,
+  Rows,
+} from "../components/ui";
 import { formatIsoDate, formatTimestamp } from "../lib/dates";
-import { formatAmountForLocale, formatFeeBps } from "../lib/money";
+import { formatAmount, formatFeeBps } from "../lib/money";
+import { offerStatus } from "../lib/status";
 
 export function OfferDetailScreen() {
   const { offerId = "" } = useParams();
   const { sdk, ensureAccount } = useApp();
-  const { t, fill, locale } = useI18n();
+  const { t } = useI18n();
   const { pending, error, run } = useBusy();
   const [offer, setOffer] = useState<Offer | null>(null);
   const [loadError, setLoadError] = useState<unknown>(null);
@@ -39,89 +52,74 @@ export function OfferDetailScreen() {
 
   if (loadError) {
     return (
-      <section className="page">
-        <h1>{t.offers.title}</h1>
+      <Page title={t("offer.fallbackTitle")}>
         <ErrorNote error={loadError} />
-      </section>
+      </Page>
     );
   }
   if (!offer) return <Loading />;
-  const tone = offer.status === "ACTIVE" ? "good" : offer.status === "CANCELLED" ? "neutral" : offer.status === "ACTIVATING" ? "warn" : "info";
+  const status = offerStatus(offer.status);
 
   return (
-    <section className="page">
-      <header className="page-head">
-        <div>
-          <h1>{offer.propertyReference}</h1>
-          <p className="lede">{t.offer.lede}</p>
-        </div>
-      </header>
+    <Page title={offer.propertyReference} lede={t("offer.lede")}>
       <div className="status-line">
-        <Badge label={t.status.offer[offer.status]} tone={tone} />
-        <span className="muted">{fill(t.offer.created, { when: formatTimestamp(offer.createdAt, locale) })}</span>
+        <Badge label={t(status.key)} tone={status.tone} />
+        <span className="muted">{t("offer.created", { when: formatTimestamp(offer.createdAt) })}</span>
       </div>
-      <Card title={t.offer.link}>
+      <Card title={t("offer.link")}>
         <CopyLink url={offer.shareUrl} />
-        <p className="muted">{t.offer.linkHint}</p>
+        <p className="muted">{t("offer.linkHint")}</p>
       </Card>
       <Card
-        title={t.offer.contract}
+        title={t("offer.contract")}
         action={
-          <button
-            type="button"
-            className="button"
-            onClick={() =>
-              void run(async () => {
-                window.open(await sdk.getDocumentUrl(offer.document.id), "_blank", "noopener");
-              })
-            }
-          >
-            {t.detail.openDocument}
+          <button type="button" className="button" onClick={() => void run(async () => {
+            window.open(await sdk.getDocumentUrl(offer.document.id), "_blank", "noopener");
+          })}>
+            {t("detail.viewDoc")}
           </button>
         }
       >
         <Rows>
-          <Row label={t.offer.price}>
+          <Row label={t("offer.price")}>
             <Money amount={offer.totalPrice} asset={offer.asset} />
           </Row>
-          <Row label={t.offer.down}>
+          <Row label={t("offer.down")}>
             <Money amount={offer.downPayment} asset={offer.asset} />
           </Row>
-          <Row label={t.offer.fee}>{formatFeeBps(offer.transferFeeBps)}</Row>
-          <Row label={t.offer.developer}>
+          <Row label={t("offer.fee")}>{formatFeeBps(offer.transferFeeBps)}</Row>
+          <Row label={t("detail.developer")}>
             <AddressValue value={offer.developerAddress} />
           </Row>
-          <Row label={t.offer.buyer}>
+          <Row label={t("offer.buyer")}>
             <AddressValue value={offer.buyerAddress} />
           </Row>
-          <Row label={t.offer.agreement}>
+          <Row label={t("detail.hash")}>
             <Fingerprint value={offer.agreementHash} />
           </Row>
-          <Row label={t.offer.document}>
+          <Row label={t("detail.document")}>
             {offer.document.name}
             <small>{offer.document.sha256}</small>
           </Row>
         </Rows>
-        <p className="muted">{t.offer.hashNote}</p>
+        <p className="muted">{t("offer.hashNote")}</p>
       </Card>
-      <Card title={t.offer.installments}>
+      <Card title={t("offer.installments")}>
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>#</th>
-                <th>{t.offer.due}</th>
-                <th>{t.offer.amount}</th>
+                <th>{t("detail.due")}</th>
+                <th>{t("detail.amount")}</th>
               </tr>
             </thead>
             <tbody>
               {offer.installments.map((installment, index) => (
                 <tr key={`${installment.dueDate}-${index}`}>
                   <td>{index + 1}</td>
-                  <td>{formatIsoDate(installment.dueDate, locale)}</td>
-                  <td>
-                    {formatAmountForLocale(installment.amount, offer.asset.decimals, locale)} {offer.asset.symbol}
-                  </td>
+                  <td>{formatIsoDate(installment.dueDate)}</td>
+                  <td>{formatAmount(installment.amount, offer.asset.decimals)} {offer.asset.symbol}</td>
                 </tr>
               ))}
             </tbody>
@@ -145,7 +143,7 @@ export function OfferDetailScreen() {
               })
             }
           >
-            {pending ? t.offer.preparing : t.offer.accept}
+            {pending ? t("detail.preparing") : t("offer.accept")}
           </button>
         ) : null}
         {offer.allowedActions.includes("CANCEL_OFFER") ? (
@@ -159,12 +157,12 @@ export function OfferDetailScreen() {
               })
             }
           >
-            {t.offer.cancel}
+            {t("offer.cancel")}
           </button>
         ) : null}
         {offer.positionId ? (
           <Link className="button" to={`/positions/${offer.positionId}`}>
-            {t.offer.viewPosition}
+            {t("offer.viewPosition")}
           </Link>
         ) : null}
       </div>
@@ -179,6 +177,6 @@ export function OfferDetailScreen() {
           }}
         />
       ) : null}
-    </section>
+    </Page>
   );
 }

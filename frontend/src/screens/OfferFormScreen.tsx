@@ -4,16 +4,17 @@ import { useNavigate } from "react-router-dom";
 import type { Asset } from "../../../sdk/types";
 
 import { useApp } from "../app/AppContext";
-import { ErrorNote, Page } from "../components/ui";
-import { useBusy } from "../components/useBusy";
-import { useI18n } from "../i18n/I18nProvider";
+import { useI18n } from "../i18n/LanguageProvider";
+import type { MessageKey } from "../i18n/messages";
 import { formatIsoDate } from "../lib/dates";
-import { formatAmountForLocale, formatFeeBps, parseFeePercent, parseMajorUnits } from "../lib/money";
+import { formatAmount, formatFeeBps, parseFeePercent, parseMajorUnits } from "../lib/money";
 import { buildEqualInstallments } from "../lib/schedule";
+import { Card, ErrorNote, Page } from "../components/ui";
+import { useBusy } from "../components/useBusy";
 
 export function OfferFormScreen() {
   const { sdk, mode } = useApp();
-  const { t, fill, locale } = useI18n();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const { pending, error, run } = useBusy();
   const [assets, setAssets] = useState<Asset[]>([]);
@@ -52,18 +53,23 @@ export function OfferFormScreen() {
   const countNumber = Number(count);
   const schedule = useMemo(() => {
     if (!totalAmount || !downAmount || !Number.isInteger(countNumber)) {
-      return { ok: false as const, code: "invalid_money" as const, message: "" };
+      return { ok: false as const, reason: "INCOMPLETE" as const };
     }
-    return buildEqualInstallments({
+    const built = buildEqualInstallments({
       totalPrice: totalAmount,
       downPayment: downAmount,
       count: countNumber,
       firstDueDate: firstDue,
     });
+    if (!built.ok) return { ok: false as const, reason: built.reason };
+    return built;
   }, [countNumber, downAmount, firstDue, totalAmount]);
 
   return (
-    <Page title={t.offerForm.title} lede={t.offerForm.lede}>
+    <Page
+      title={t("form.title")}
+      lede={t("form.lede")}
+    >
       <form
         className="form"
         onSubmit={(event) => {
@@ -85,13 +91,13 @@ export function OfferFormScreen() {
           });
         }}
       >
-        <div className="form">
+        <Card title={t("form.terms")}>
           <label className="field">
-            {t.offerForm.reference}
+            {t("form.reference")}
             <input value={propertyReference} onChange={(event) => setPropertyReference(event.target.value)} required />
           </label>
           <label className="field">
-            {t.offerForm.buyer}
+            {t("form.buyer")}
             <input
               value={buyerAddress}
               placeholder={mode === "demo" ? "mock_buyer_a" : "addr_test…"}
@@ -100,7 +106,7 @@ export function OfferFormScreen() {
             />
           </label>
           <label className="field">
-            {t.offerForm.asset}
+            {t("form.asset")}
             <select value={assetId} onChange={(event) => setAssetId(event.target.value)}>
               {assets.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -111,66 +117,75 @@ export function OfferFormScreen() {
           </label>
           <div className="form-grid">
             <label className="field">
-              {fill(t.offerForm.total, { symbol: asset?.symbol ?? "" })}
+              {t("form.total", { symbol: asset?.symbol ?? "—" })}
               <input inputMode="decimal" value={total} onChange={(event) => setTotal(event.target.value)} required />
             </label>
             <label className="field">
-              {t.offerForm.down}
+              {t("form.down")}
               <input inputMode="decimal" value={down} onChange={(event) => setDown(event.target.value)} required />
             </label>
             <label className="field">
-              {t.offerForm.count}
+              {t("form.count")}
               <input inputMode="numeric" min={1} max={120} value={count} onChange={(event) => setCount(event.target.value)} required />
             </label>
             <label className="field">
-              {t.offerForm.firstDue}
+              {t("form.firstDue")}
               <input type="date" value={firstDue} onChange={(event) => setFirstDue(event.target.value)} required />
             </label>
             <label className="field">
-              {t.offerForm.fee}
+              {t("form.fee")}
               <input inputMode="decimal" value={fee} onChange={(event) => setFee(event.target.value)} required />
             </label>
           </div>
           <p className="muted">
-            {feeBps === null ? t.schedule.invalid_money : fill(t.offerForm.feeSet, { fee: formatFeeBps(feeBps) })} {t.offerForm.feeHint}
+            {feeBps === null ? t("form.feeInvalid") : t("form.feeSet", { fee: formatFeeBps(feeBps) })} {t("form.feeNote")}
           </p>
-          {!schedule.ok ? <p className="form-error">{t.schedule[schedule.code]}</p> : null}
-        </div>
+          {!schedule.ok ? (
+            <p className="form-error">
+              {schedule.reason === "INCOMPLETE" ? t("form.incomplete") : t(`schedule.${schedule.reason}` as MessageKey)}
+            </p>
+          ) : null}
+        </Card>
 
         {schedule.ok && asset ? (
-          <section className="section">
-            <h2>{t.offerForm.schedule}</h2>
+          <Card title={t("form.schedule")}>
             <div className="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>{t.offerForm.installment}</th>
-                    <th>{t.offerForm.due}</th>
-                    <th>{t.offerForm.amount}</th>
+                    <th>{t("form.installment")}</th>
+                    <th>{t("detail.due")}</th>
+                    <th>{t("detail.amount")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {schedule.installments.map((installment, index) => (
                     <tr key={installment.dueDate}>
                       <td>{index + 1}</td>
-                      <td>{formatIsoDate(installment.dueDate, locale)}</td>
-                      <td>{formatAmountForLocale(installment.amount, asset.decimals, locale)}</td>
+                      <td>{formatIsoDate(installment.dueDate)}</td>
+                      <td>{formatAmount(installment.amount, asset.decimals)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          </section>
+          </Card>
         ) : null}
 
-        <label className="field">
-          {t.offerForm.file}
-          <input type="file" onChange={(event) => setFile(event.target.files?.[0] ?? null)} required />
-        </label>
-        <p className="muted">{t.offerForm.fileHint}</p>
+        <Card title={t("form.document")}>
+          <label className="field">
+            {t("form.contract")}
+            <input
+              type="file"
+              onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+              required
+            />
+          </label>
+          <p className="muted">{t("form.docHint")}</p>
+        </Card>
         <ErrorNote error={error} />
-        <button className="button primary block" type="submit" disabled={pending || !schedule.ok || feeBps === null || !file}>
-          {pending ? t.offerForm.creating : t.offerForm.submit}
+        <button className="button primary" type="submit" disabled={pending || !schedule.ok || feeBps === null || !file}>
+          {pending ? t("form.creating") : t("form.create")}
         </button>
       </form>
     </Page>

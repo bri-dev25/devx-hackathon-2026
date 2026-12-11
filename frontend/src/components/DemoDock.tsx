@@ -1,62 +1,87 @@
-import { DEMO_ACTOR_LIST } from "../demo/actors";
+import { DEMO_ACTOR_LIST, type ActorId } from "../demo/actors";
 import { useApp } from "../app/AppContext";
-import { useI18n } from "../i18n/I18nProvider";
 import type { DemoFault } from "../demo/store";
+import { useI18n } from "../i18n/LanguageProvider";
+import type { MessageKey } from "../i18n/messages";
 
-const FAULTS: DemoFault[] = ["INSUFFICIENT_FUNDS", "TRANSACTION_EXPIRED", "STALE_STATE", "FORBIDDEN", "SUBMISSION_UNKNOWN"];
+const FAULTS: { id: DemoFault; label: MessageKey }[] = [
+  { id: "INSUFFICIENT_FUNDS", label: "demo.fault.INSUFFICIENT_FUNDS" },
+  { id: "TRANSACTION_EXPIRED", label: "demo.fault.TRANSACTION_EXPIRED" },
+  { id: "STALE_STATE", label: "demo.fault.STALE_STATE" },
+  { id: "FORBIDDEN", label: "demo.fault.FORBIDDEN" },
+  { id: "SUBMISSION_UNKNOWN", label: "demo.fault.SUBMISSION_UNKNOWN" },
+];
 
-export function DemoDock() {
-  const { demo, authError } = useApp();
-  const { t, fill } = useI18n();
+const SHORT: Record<ActorId, MessageKey> = {
+  mock_developer: "actor.mock_developer.short",
+  mock_buyer_a: "actor.mock_buyer_a.short",
+  mock_buyer_b: "actor.mock_buyer_b.short",
+};
+
+export function DemoStrip() {
+  const { demo } = useApp();
+  const { t } = useI18n();
   if (!demo) return null;
-  const authCopy =
-    authError === "ACCOUNT_CHANGED" ? t.errors.ACCOUNT_CHANGED.message : authError === "DEMO_SWITCH" ? t.demo.switchFailed : authError;
   return (
-    <section className="demo-dock" aria-label={t.demo.banner}>
-      <div className="actor-list" role="radiogroup" aria-label={t.demo.roleLabel}>
+    <section className="demo-strip" data-testid="demo-banner" aria-label={t("demo.full")}>
+      <div className="chrome-inner demo-strip-inner">
+      <span className="sr-only">{t("demo.full")}</span>
+      <span className="demo-kicker">{t("demo.short")}</span>
+      <div className="role-row" role="radiogroup" aria-label={t("demo.identity")}>
         {DEMO_ACTOR_LIST.map((actor) => (
           <button
             key={actor.id}
             type="button"
             role="radio"
+            className="role"
             aria-checked={actor.id === demo.actorId}
-            title={t.actors[actor.id].hint}
             data-testid={`actor-${actor.id}`}
             disabled={demo.busy}
             onClick={() => void demo.switchActor(actor.id)}
           >
-            <strong>{t.actors[actor.id].name}</strong>
-            <span>{t.actors[actor.id].hint}</span>
+            {t(SHORT[actor.id])}
           </button>
         ))}
       </div>
-      {authCopy ? <p className="form-error">{authCopy}</p> : null}
+      </div>
+    </section>
+  );
+}
+
+export function DemoTools() {
+  const { demo, authError } = useApp();
+  const { t } = useI18n();
+  if (!demo) return null;
+  return (
+    <section className="demo-tools">
+      <p className="muted">{t("demo.hint")}</p>
+      {authError ? <p className="form-error">{authError}</p> : null}
       <details>
-        <summary>{t.demo.scenarios}</summary>
+        <summary>{t("demo.tools")}</summary>
         <div className="faults">
-          {FAULTS.map((id) => (
-            <button key={id} type="button" className="button" onClick={() => demo.setFault(id)}>
-              {t.demo.faults[id]}
+          {FAULTS.map((item) => (
+            <button key={item.id} type="button" className="button" onClick={() => demo.setFault(item.id)}>
+              {t(item.label)}
             </button>
           ))}
           <button type="button" className="button" onClick={() => demo.armSignatureRejection()}>
-            {t.demo.reject}
+            {t("demo.rejectNext")}
           </button>
           <button type="button" className="button ghost" onClick={() => demo.setFault(null)}>
-            {t.demo.clear}
+            {t("demo.clearFault")}
           </button>
         </div>
-        {demo.fault ? <p className="muted">{fill(t.demo.next, { code: demo.fault })}</p> : null}
-        {demo.rejectArmed ? <p className="muted">{t.demo.rejectArmed}</p> : null}
-        <div className="dock-actions">
-          <button type="button" className="button" data-testid="reset-demo" onClick={() => void demo.reset()}>
-            {t.demo.reset}
-          </button>
-          <button type="button" className="button ghost" onClick={demo.exitDemo}>
-            {t.demo.exit}
-          </button>
-        </div>
+        {demo.fault ? <p className="muted">{t("demo.nextOp", { fault: demo.fault })}</p> : null}
+        {demo.rejectArmed ? <p className="muted">{t("demo.rejectArmed")}</p> : null}
       </details>
+      <div className="dock-actions">
+        <button type="button" className="button" data-testid="reset-demo" onClick={() => void demo.reset()}>
+          {t("demo.reset")}
+        </button>
+        <button type="button" className="button ghost" onClick={demo.exitDemo}>
+          {t("demo.exit")}
+        </button>
+      </div>
     </section>
   );
 }

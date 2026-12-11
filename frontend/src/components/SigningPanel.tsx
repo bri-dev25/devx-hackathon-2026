@@ -3,29 +3,26 @@ import { useEffect, useRef, useState } from "react";
 import type { TransactionSession } from "../../../sdk/types";
 
 import { useApp } from "../app/AppContext";
-import { useI18n } from "../i18n/I18nProvider";
+import { useI18n } from "../i18n/LanguageProvider";
 import { formatTimestamp } from "../lib/dates";
-import { isTerminalTransaction } from "../lib/status";
-import { Ada, AddressValue, Badge, Banner, Card, ErrorNote, Fingerprint, Money, Row, Rows } from "./ui";
+import { isTerminalTransaction, signatureRole, transactionStatus } from "../lib/status";
+import { AddressValue, Ada, Badge, Banner, Card, ErrorNote, Fingerprint, Money, Row, Rows } from "./ui";
 import { useBusy } from "./useBusy";
 
 export function SigningPanel({
   session,
   onSession,
-  signLabel,
 }: {
   session: TransactionSession;
   onSession: (session: TransactionSession) => void;
-  signLabel?: string;
 }) {
   const { sdk, signTx, session: auth } = useApp();
-  const { t, fill, locale } = useI18n();
+  const { t } = useI18n();
   const { pending, error, run } = useBusy();
   const [local, setLocal] = useState(session);
   const onSessionRef = useRef(onSession);
   onSessionRef.current = onSession;
-  const status = t.status.transaction[local.status];
-  const tone = local.status === "CONFIRMED" ? "good" : local.status === "FAILED" || local.status === "EXPIRED" || local.status === "STALE" ? "bad" : local.status === "CANCELLED" ? "neutral" : local.status === "READY" ? "info" : "warn";
+  const status = transactionStatus(local.status);
 
   useEffect(() => setLocal(session), [session]);
 
@@ -52,43 +49,57 @@ export function SigningPanel({
   const mine = auth ? local.requiredSignatures.find((item) => item.address === auth.address) : undefined;
 
   return (
-    <Card title={t.signing.title}>
+    <Card title={t("sign.title")}>
       <div className="status-line">
-        <Badge label={status} tone={tone} />
-        <span className="muted">{fill(t.signing.expires, { when: formatTimestamp(local.expiresAt, locale) })}</span>
+        <Badge label={t(status.key)} tone={status.tone} />
+        <span className="muted">{t("sign.expires", { when: formatTimestamp(local.expiresAt) })}</span>
       </div>
-      {local.status === "CONFIRMED" ? <Banner tone="good" title={t.signing.confirmedTitle}>{t.signing.confirmed}</Banner> : null}
-      {local.status === "SUBMITTED" ? <Banner tone="warn" title={t.signing.submittedTitle}>{t.signing.submitted}</Banner> : null}
-      {local.status === "SUBMISSION_UNKNOWN" ? <Banner tone="warn" title={t.signing.unknownTitle}>{t.signing.unknown}</Banner> : null}
-      {local.status === "READY" ? <Banner tone="info" title={t.signing.readyTitle}>{t.signing.ready}</Banner> : null}
+      {local.status === "CONFIRMED" ? (
+        <Banner tone="good" title={t("sign.confirmed")}>
+          {t("sign.confirmedBody")}
+        </Banner>
+      ) : null}
+      {local.status === "SUBMITTED" ? (
+        <Banner tone="warn" title={t("sign.submitted")}>
+          {t("sign.submittedBody")}
+        </Banner>
+      ) : null}
+      {local.status === "SUBMISSION_UNKNOWN" ? (
+        <Banner tone="warn" title={t("sign.unknown")}>
+          {t("sign.unknownBody")}
+        </Banner>
+      ) : null}
+      {local.status === "READY" ? (
+        <Banner tone="info" title={t("sign.ready")}>
+          {t("sign.readyBody")}
+        </Banner>
+      ) : null}
       {local.error ? <ErrorNote error={local.error} /> : null}
       <Review review={local.review} />
-      <h3>{t.signing.costs}</h3>
+      <h3>{t("sign.costs")}</h3>
       <Rows>
-        <Row label={t.signing.networkFee}>
+        <Row label={t("sign.networkFee")}>
           <Ada lovelace={local.costs.networkFeeLovelace} />
           <small>{local.costs.networkFeeLovelace} lovelace</small>
         </Row>
-        <Row label={t.signing.reserved}>
+        <Row label={t("sign.minAda")}>
           <Ada lovelace={local.costs.additionalMinAdaLovelace} />
           <small>{local.costs.additionalMinAdaLovelace} lovelace</small>
         </Row>
-        <Row label={t.signing.collateral}>
+        <Row label={t("sign.collateral")}>
           <Ada lovelace={local.costs.collateralLovelace} />
-          <small>
-            {t.signing.collateralNote} {local.costs.collateralLovelace} lovelace
-          </small>
+          <small>{t("sign.collateralNote", { amount: local.costs.collateralLovelace })}</small>
         </Row>
-        <Row label={t.signing.payer}>
+        <Row label={t("sign.feePayer")}>
           <AddressValue value={local.feePayerAddress} />
         </Row>
       </Rows>
-      <h3>{t.signing.signatures}</h3>
+      <h3>{t("sign.signatures")}</h3>
       <ul className="signatures">
         {local.requiredSignatures.map((item) => (
           <li key={item.paymentKeyHash}>
-            <Badge label={item.signed ? t.signing.signed : t.signing.pending} tone={item.signed ? "good" : "warn"} />
-            <span>{t.status.role[item.role]}</span>
+            <Badge label={item.signed ? t("sign.signed") : t("sign.pending")} tone={item.signed ? "good" : "warn"} />
+            <span>{t(signatureRole(item.role))}</span>
             <AddressValue value={item.address} />
           </li>
         ))}
@@ -97,7 +108,7 @@ export function SigningPanel({
       {local.canSign && local.unsignedTxCbor ? (
         <button
           type="button"
-          className="button primary block"
+          className="button primary"
           data-testid="sign-tx"
           disabled={pending}
           onClick={() =>
@@ -109,14 +120,16 @@ export function SigningPanel({
             })
           }
         >
-          {pending ? t.signing.signing : signLabel ?? t.signing.sign}
+          {pending ? t("sign.signing") : t("sign.sign")}
         </button>
       ) : (
-        <p className="muted">{mine?.signed ? t.signing.already : t.signing.cannot}</p>
+        <p className="muted">
+          {mine?.signed ? t("sign.already") : t("sign.none")}
+        </p>
       )}
       {local.txHash ? (
         <p className="muted">
-          {t.signing.reference}: <Fingerprint value={local.txHash} />
+          {t("sign.tx")}: <Fingerprint value={local.txHash} />
         </p>
       ) : null}
     </Card>
@@ -128,19 +141,19 @@ function Review({ review }: { review: TransactionSession["review"] }) {
   if (review.kind === "ACTIVATE_POSITION") {
     return (
       <Rows>
-        <Row label={t.signing.down}>
+        <Row label={t("sign.down")}>
           <Money amount={review.downPayment} asset={review.asset} />
         </Row>
-        <Row label={t.signing.outstanding}>
+        <Row label={t("sign.afterDown")}>
           <Money amount={review.outstandingAfter} asset={review.asset} />
         </Row>
-        <Row label={t.detail.agreement}>
+        <Row label={t("detail.hash")}>
           <Fingerprint value={review.agreementHash} />
         </Row>
-        <Row label={t.signing.developer}>
+        <Row label={t("detail.developer")}>
           <AddressValue value={review.developerAddress} />
         </Row>
-        <Row label={t.offer.buyer}>
+        <Row label={t("offer.buyer")}>
           <AddressValue value={review.buyerAddress} />
         </Row>
       </Rows>
@@ -150,17 +163,19 @@ function Review({ review }: { review: TransactionSession["review"] }) {
     const payment = review.payment;
     return (
       <Rows>
-        <Row label={t.signing.installment}>{payment.installmentIndex}</Row>
-        <Row label={t.signing.amount}>
+        <Row label={t("detail.installment")}>
+          {payment.installmentIndex}
+        </Row>
+        <Row label={t("detail.amount")}>
           <Money amount={payment.amount} asset={payment.asset} />
         </Row>
-        <Row label={t.signing.recipient}>
+        <Row label={t("detail.recipient")}>
           <AddressValue value={payment.recipientAddress} />
         </Row>
-        <Row label={t.signing.before}>
+        <Row label={t("detail.before")}>
           <Money amount={payment.outstandingBefore} asset={payment.asset} />
         </Row>
-        <Row label={t.signing.after}>
+        <Row label={t("detail.after")}>
           <Money amount={payment.outstandingAfter} asset={payment.asset} />
         </Row>
       </Rows>
@@ -169,28 +184,28 @@ function Review({ review }: { review: TransactionSession["review"] }) {
   const quote = review.quote;
   return (
     <Rows>
-      <Row label={t.signing.price}>
+      <Row label={t("sign.transferPrice")}>
         <Money amount={quote.transferPrice} asset={quote.asset} />
       </Row>
-      <Row label={t.signing.fee}>
+      <Row label={t("transfer.devFee")}>
         <Money amount={quote.developerFee} asset={quote.asset} />
       </Row>
-      <Row label={t.signing.net}>
+      <Row label={t("transfer.sellerNet")}>
         <Money amount={quote.sellerProceeds} asset={quote.asset} />
       </Row>
-      <Row label={t.signing.buyerPays}>
+      <Row label={t("transfer.buyerPays")}>
         <Money amount={quote.buyerPayment} asset={quote.asset} />
       </Row>
-      <Row label={t.signing.debt}>
+      <Row label={t("transfer.debtStays")}>
         <Money amount={quote.outstandingAmount} asset={quote.asset} />
       </Row>
-      <Row label={t.signing.seller}>
+      <Row label={t("transfer.seller")}>
         <AddressValue value={review.sellerAddress} />
       </Row>
-      <Row label={t.signing.newBuyer}>
+      <Row label={t("transfer.newBuyer")}>
         <AddressValue value={review.newBuyerAddress} />
       </Row>
-      <Row label={t.signing.developer}>
+      <Row label={t("detail.developer")}>
         <AddressValue value={review.developerAddress} />
       </Row>
     </Rows>

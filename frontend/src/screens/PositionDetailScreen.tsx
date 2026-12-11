@@ -4,27 +4,38 @@ import { Link, useParams } from "react-router-dom";
 import type { PaymentQuote, Position, TransactionSession } from "../../../sdk/types";
 
 import { useApp } from "../app/AppContext";
-import { actorByAddress } from "../demo/actors";
+import { LocationMap } from "../components/LocationMap";
 import { SigningPanel } from "../components/SigningPanel";
-import { DeveloperRow } from "../components/PropertyCard";
 import { useBusy } from "../components/useBusy";
-import { Badge, Banner, ErrorNote, Loading, Modal, formatMoney } from "../components/ui";
-import { useI18n } from "../i18n/I18nProvider";
-import { formatIsoDate } from "../lib/dates";
-import { formatRatio, ratioPercent } from "../lib/money";
-import { installmentStatus, isTerminalTransaction } from "../lib/status";
-import { isChainTxHash, preprodExplorerUrl, propertyLook, shortAddress } from "../presentation/propertyLook";
+import { useI18n } from "../i18n/LanguageProvider";
+import {
+  AddressValue,
+  Badge,
+  Banner,
+  Card,
+  ErrorNote,
+  Fingerprint,
+  Loading,
+  Money,
+  Page,
+  Progress,
+  Row,
+  Rows,
+} from "../components/ui";
+import { formatIsoDate, formatTimestamp } from "../lib/dates";
+import { formatFeeBps } from "../lib/money";
+import { positionNeedsAction } from "../lib/properties";
+import { installmentStatus, isTerminalTransaction, positionStatus } from "../lib/status";
 
 export function PositionDetailScreen() {
   const { positionId = "" } = useParams();
   const { sdk, ensureAccount } = useApp();
-  const { t, fill, locale } = useI18n();
+  const { t } = useI18n();
   const { pending, error, run } = useBusy();
   const [position, setPosition] = useState<Position | null>(null);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [quote, setQuote] = useState<PaymentQuote | null>(null);
   const [session, setSession] = useState<TransactionSession | null>(null);
-  const [sheet, setSheet] = useState<"contract" | "plan" | "contact" | null>(null);
 
   const load = useCallback(async () => {
     const next = await sdk.getPosition(positionId);
@@ -48,165 +59,170 @@ export function PositionDetailScreen() {
 
   if (loadError) {
     return (
-      <section className="page">
-        <h1>{t.positions.title}</h1>
+      <Page title={t("positions.title")}>
         <ErrorNote error={loadError} />
-      </section>
+      </Page>
     );
   }
   if (!position) return <Loading />;
-
-  const look = propertyLook(position.propertyReference);
-  const developer = actorByAddress(position.developerAddress);
-  const developerName = developer ? t.actors[developer.id].name : shortAddress(position.developerAddress);
-  const delivery = position.installments[position.installments.length - 1]?.dueDate ?? null;
-  const paidCount = position.paidInstallments;
-  const recent = position.installments.slice(Math.max(0, paidCount - 3), paidCount + 1);
-  const canPay = position.allowedActions.includes("PAY_INSTALLMENT") && (!session || isTerminalTransaction(session.status));
-  const nextInstallment = position.nextInstallment;
-  const asset = position.asset;
+  const status = positionStatus(position.status);
+  const needsAction = positionNeedsAction(position, false);
 
   return (
-    <section className={`page${canPay ? " has-pay" : ""}`}>
-      <Link className="back-link" to="/positions">
-        {t.detail.back}
-      </Link>
-      <h1>{position.propertyReference}</h1>
-      <div className="chips" style={{ marginTop: "0.7rem" }}>
-        <SpecChips reference={position.propertyReference} delivery={delivery} />
-        <span className="chip good">{t.pills.verified}</span>
+    <Page title={position.propertyReference} lede={t("detail.lede")}>
+      <div className="status-line">
+        <Badge label={t(status.key)} tone={status.tone} />
+        <span className="muted">
+          {t("pill.installments", { paid: position.paidInstallments, total: position.totalInstallments })}
+        </span>
       </div>
-      <div className="quick-row">
-        <button type="button" className="button" onClick={() => setSheet("contract")}>
-          {t.detail.contract}
-        </button>
-        <button type="button" className="button" onClick={() => setSheet("plan")}>
-          {t.detail.plans}
-        </button>
-        <button type="button" className="button" onClick={() => setSheet("contact")}>
-          {t.detail.contact}
-        </button>
-      </div>
-
-      <div className="progress-block">
-        <div className="progress-hero">
-          <span className="pct">{formatRatio(position.paidAmount, position.totalPrice, locale)}</span>
-          <strong>
-            {fill(t.specs.installments, { paid: position.paidInstallments, total: position.totalInstallments })}
-          </strong>
+      <LocationMap reference={position.propertyReference} />
+      <Card title={t("detail.balance")}>
+        <Progress paid={position.paidAmount} total={position.totalPrice} tone={needsAction ? "warn" : "good"} />
+        <div className="metrics">
+          <div>
+            <span>{t("detail.paid")}</span>
+            <strong>
+              <Money amount={position.paidAmount} asset={position.asset} />
+            </strong>
+          </div>
+          <div>
+            <span>{t("detail.debt")}</span>
+            <strong>
+              <Money amount={position.outstandingAmount} asset={position.asset} />
+            </strong>
+          </div>
+          <div>
+            <span>{t("detail.price")}</span>
+            <strong>
+              <Money amount={position.totalPrice} asset={position.asset} />
+            </strong>
+          </div>
         </div>
-        <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(ratioPercent(position.paidAmount, position.totalPrice))} aria-label={t.positions.contributed}>
-          <span style={{ width: `${ratioPercent(position.paidAmount, position.totalPrice)}%` }} />
-        </div>
-        <p className="lede">
-          {fill(t.detail.paidLine, {
-            paid: formatMoney(position.paidAmount, asset, locale),
-            remaining: formatMoney(position.outstandingAmount, asset, locale),
-          })}
-        </p>
-      </div>
-
-      <section className="section">
-        <h2>{t.detail.location}</h2>
-        <p>{look.address ?? position.propertyReference}</p>
-        {look.mapsHref ? (
-          <p>
-            <a href={look.mapsHref} target="_blank" rel="noreferrer">
-              {t.detail.seeMap}
-            </a>
-          </p>
-        ) : null}
-        <div className="map-block">
-          <img src={look.map} alt="" />
-        </div>
-        <p className="muted">{t.detail.mapNote}</p>
-      </section>
-
-      <section className="section">
-        <h2>{t.detail.recent}</h2>
-        <ul className="hair-list">
-          {recent.map((installment) => {
-            const tone = installmentStatus(installment.status);
-            return (
-              <li key={installment.index} className="installment-row">
-                <div>
-                  <strong>{fill(t.detail.installmentN, { n: installment.index })}</strong>
-                  <div className="muted">{formatIsoDate(installment.dueDate, locale)}</div>
-                  {installment.status === "PAID" && installment.txHash ? (
-                    <details className="receipt">
-                      <summary>
-                        <span className="badge" data-tone="good">
-                          {t.detail.receipt}
-                        </span>
-                      </summary>
-                      <p className="muted">{t.detail.receiptTitle}</p>
-                      <p className="mono">{installment.txHash}</p>
-                      {isChainTxHash(installment.txHash) ? (
-                        <p>
-                          <a href={preprodExplorerUrl(installment.txHash)} target="_blank" rel="noreferrer">
-                            {t.detail.explorer}
-                          </a>
-                        </p>
-                      ) : (
-                        <p className="muted">{t.detail.receiptDemo}</p>
-                      )}
-                    </details>
-                  ) : (
-                    <Badge label={t.status.installment[installment.status]} tone={tone.tone} />
-                  )}
-                </div>
-                <div className="amount">{formatMoney(installment.amount, asset, locale)}</div>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      <DeveloperRow name={developerName} address={developer ? undefined : shortAddress(position.developerAddress)} />
-
-      <ErrorNote error={error} />
-      {position.pendingTransactionSessionId && !session ? (
-        <Banner tone="info" title={t.signing.submittedTitle}>
-          {t.signing.submitted}
-        </Banner>
-      ) : null}
-
-      {position.allowedActions.includes("CREATE_TRANSFER") ? (
-        <Link className="button ghost" to={`/positions/${position.id}/transfer/new`} data-testid="request-transfer">
-          {t.detail.requestTransfer}
-        </Link>
-      ) : null}
-
-      {quote && canPay ? (
-        <section className="section">
-          <h2>{t.detail.quoteTitle}</h2>
-          <p>
-            {fill(t.detail.quoteLine, {
-              n: quote.installmentIndex,
-              amount: formatMoney(quote.amount, quote.asset, locale),
-              before: formatMoney(quote.outstandingBefore, quote.asset, locale),
-              after: formatMoney(quote.outstandingAfter, quote.asset, locale),
-            })}
-          </p>
-          <p className="muted">
-            {t.detail.recipient}: {quote.recipientAddress}
-          </p>
-        </section>
-      ) : null}
-
-      {canPay && nextInstallment ? (
-        <div className="pay-bar">
+      </Card>
+      <Card
+        title={t("detail.agreement")}
+        action={
           <button
             type="button"
-            className="button primary block"
+            className="button"
+            onClick={() => void run(async () => {
+              window.open(await sdk.getDocumentUrl(position.document.id), "_blank", "noopener");
+            })}
+          >
+            {t("detail.viewDoc")}
+          </button>
+        }
+      >
+        <Rows>
+          <Row label={t("detail.token")}>
+            <AddressValue value={position.tokenId} />
+          </Row>
+          <Row label={t("detail.holder")}>
+            <AddressValue value={position.holderAddress} />
+          </Row>
+          <Row label={t("detail.developer")}>
+            <AddressValue value={position.developerAddress} />
+          </Row>
+          <Row label={t("detail.fee")}>{formatFeeBps(position.transferFeeBps)}</Row>
+          <Row label={t("detail.hash")}>
+            <Fingerprint value={position.agreementHash} />
+          </Row>
+          <Row label={t("detail.document")}>{position.document.name}</Row>
+        </Rows>
+      </Card>
+      <Card title={t("detail.schedule")}>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>{t("detail.due")}</th>
+                <th>{t("detail.amount")}</th>
+                <th>{t("detail.state")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {position.installments.map((installment) => {
+                const installmentTone = installmentStatus(installment.status);
+                return (
+                  <tr key={installment.index}>
+                    <td>{installment.index}</td>
+                    <td>{formatIsoDate(installment.dueDate)}</td>
+                    <td>
+                      <Money amount={installment.amount} asset={position.asset} />
+                    </td>
+                    <td>
+                      <Badge label={t(installmentTone.key)} tone={installmentTone.tone} />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+      <Card title={t("detail.payments")}>
+        {position.payments.length === 0 ? <p className="muted">{t("detail.noPayments")}</p> : null}
+        <ul className="history">
+          {position.payments.map((payment) => (
+            <li key={payment.txHash}>
+              <strong>
+                {payment.kind === "DOWN_PAYMENT" ? t("detail.downPayment") : t("detail.installmentN", { n: payment.installmentIndex ?? "" })}
+              </strong>
+              <Money amount={payment.amount} asset={position.asset} />
+              <span className="muted">{formatTimestamp(payment.paidAt)}</span>
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <ErrorNote error={error} />
+      {position.pendingTransactionSessionId && !session ? (
+        <Banner tone="info" title={t("detail.inProgress")}>
+          {t("detail.inProgressBody")}
+        </Banner>
+      ) : null}
+      <div className="button-row">
+        {position.allowedActions.includes("PAY_INSTALLMENT") && (!session || isTerminalTransaction(session.status)) ? (
+          <button
+            type="button"
+            className="button primary"
             data-testid="pay-installment"
+            disabled={pending}
+            onClick={() => void run(async () => setQuote(await sdk.quoteInstallment(position.id)))}
+          >
+            {t("detail.pay")}
+          </button>
+        ) : null}
+        {position.allowedActions.includes("CREATE_TRANSFER") ? (
+          <Link className="button" to={`/positions/${position.id}/transfer/new`} data-testid="request-transfer">
+            {t("detail.transfer")}
+          </Link>
+        ) : null}
+      </div>
+      {quote && (!session || isTerminalTransaction(session.status)) ? (
+        <Card title={t("detail.quote")}>
+          <Rows>
+            <Row label={t("detail.installment")}>{quote.installmentIndex}</Row>
+            <Row label={t("detail.amount")}>
+              <Money amount={quote.amount} asset={quote.asset} />
+            </Row>
+            <Row label={t("detail.recipient")}>
+              <AddressValue value={quote.recipientAddress} />
+            </Row>
+            <Row label={t("detail.before")}>
+              <Money amount={quote.outstandingBefore} asset={quote.asset} />
+            </Row>
+            <Row label={t("detail.after")}>
+              <Money amount={quote.outstandingAfter} asset={quote.asset} />
+            </Row>
+          </Rows>
+          <button
+            type="button"
+            className="button primary"
             disabled={pending}
             onClick={() =>
               void run(async () => {
-                if (!quote) {
-                  setQuote(await sdk.quoteInstallment(position.id));
-                  return;
-                }
                 const walletContext = await ensureAccount();
                 const next = await sdk.prepareInstallmentPayment(position.id, {
                   walletContext,
@@ -216,18 +232,10 @@ export function PositionDetailScreen() {
               })
             }
           >
-            {pending
-              ? t.detail.preparing
-              : quote
-                ? t.detail.prepare
-                : fill(t.detail.pay, {
-                    n: nextInstallment.index,
-                    amount: formatMoney(nextInstallment.amount, asset, locale),
-                  })}
+            {pending ? t("detail.preparing") : t("detail.prepare")}
           </button>
-        </div>
+        </Card>
       ) : null}
-
       {session ? (
         <SigningPanel
           session={session}
@@ -239,77 +247,6 @@ export function PositionDetailScreen() {
           }}
         />
       ) : null}
-
-      {sheet === "contract" ? (
-        <Modal title={t.detail.contractTitle} onClose={() => setSheet(null)}>
-          <p>
-            {t.detail.document}: {position.document.name}
-          </p>
-          <p className="mono">{position.document.sha256}</p>
-          <p>
-            {t.detail.agreement}
-            <br />
-            <span className="mono">{position.agreementHash}</span>
-          </p>
-          <p className="muted">{t.detail.hashNote}</p>
-          <button
-            type="button"
-            className="button primary"
-            onClick={() =>
-              void run(async () => {
-                window.open(await sdk.getDocumentUrl(position.document.id), "_blank", "noopener");
-              })
-            }
-          >
-            {t.detail.openDocument}
-          </button>
-        </Modal>
-      ) : null}
-      {sheet === "plan" ? (
-        <Modal title={t.detail.planTitle} onClose={() => setSheet(null)}>
-          <img src={look.plan} alt="" />
-          <p className="muted">{t.detail.planCaption}</p>
-        </Modal>
-      ) : null}
-      {sheet === "contact" ? (
-        <Modal title={t.detail.contactTitle} onClose={() => setSheet(null)}>
-          <p>{t.detail.contactBody}</p>
-          <p className="mono">{position.developerAddress}</p>
-          <CopyIdentity value={position.developerAddress} />
-        </Modal>
-      ) : null}
-    </section>
-  );
-}
-
-function SpecChips({ reference, delivery }: { reference: string; delivery: string | null }) {
-  const { t, fill, locale } = useI18n();
-  const look = propertyLook(reference);
-  return (
-    <>
-      {look.neighborhood && look.city ? <span className="chip neutral">{fill(t.specs.place, { neighborhood: look.neighborhood, city: look.city })}</span> : null}
-      {delivery ? <span className="chip neutral">{fill(t.specs.delivery, { when: formatIsoDate(delivery, locale) })}</span> : null}
-      {look.rooms ? <span className="chip neutral">{fill(t.specs.rooms, { count: look.rooms })}</span> : null}
-      {look.floor ? <span className="chip neutral">{fill(t.specs.floor, { floor: look.floor })}</span> : null}
-    </>
-  );
-}
-
-function CopyIdentity({ value }: { value: string }) {
-  const { t } = useI18n();
-  const [copied, setCopied] = useState(false);
-  return (
-    <button
-      type="button"
-      className="button"
-      onClick={() => {
-        void navigator.clipboard.writeText(value).then(() => {
-          setCopied(true);
-          window.setTimeout(() => setCopied(false), 2000);
-        });
-      }}
-    >
-      {copied ? t.detail.copied : t.detail.copyAddress}
-    </button>
+    </Page>
   );
 }
