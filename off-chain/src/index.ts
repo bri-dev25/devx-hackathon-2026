@@ -8,5 +8,6 @@
 // "devx-hackathon-2026-off-chain/node" subpath so they never reach a browser
 // bundle.
 export * from "./contract.js";
+export * from "./payer.js";
 export * from "./plutus.js";
 export * from "./settings.js";

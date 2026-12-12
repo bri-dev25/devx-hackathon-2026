@@ -1,6 +1,7 @@
 import {
   applyParamsToScript,
   type BuiltTx,
+  collateral as collateralInput,
   guard,
   type IFetcher,
   type ISubmitter,
@@ -13,6 +14,7 @@ import {
   spend,
   TxBuilder,
   type TxWallet,
+  type PayerSnapshotInput,
   type UTxO,
 } from "@meshsdk/core";
 
@@ -24,6 +26,7 @@ import {
   positionDatumData,
   transferRedeemer,
 } from "./plutus.js";
+import type { ExternalPayerSnapshot } from "./payer.js";
 
 export const LANGUAGE_VERSION = "V3" as const;
 const POSITION_MIN_ADA = 3_000_000n;
@@ -98,12 +101,17 @@ export async function findSettingsUtxo(
   return utxos.find((utxo) => utxo.output.plutusData !== undefined);
 }
 
-export type PositionContractInput = {
+type PositionContractCommonInput = {
   provider: PositionProvider;
   network: NetworkInput;
-  wallet: TxWallet;
   settings: SettingsRef;
 };
+
+export type PositionContractInput = PositionContractCommonInput &
+  (
+    | { payer: ExternalPayerSnapshot; wallet?: never }
+    | { wallet: TxWallet; payer?: never }
+  );
 
 function paymentValue(
   policyId: string,
@@ -117,7 +125,8 @@ function paymentValue(
 
 export class PositionContract {
   private readonly provider: PositionProvider;
-  private readonly wallet: TxWallet;
+  private readonly payer: TxWallet | PayerSnapshotInput;
+  private readonly collateralUtxos: ExternalPayerSnapshot["collateral"];
   private readonly settings: SettingsRef;
   private readonly builder: TxBuilder;
   private readonly positionCompiledCode: string;
@@ -125,7 +134,8 @@ export class PositionContract {
 
   constructor(input: PositionContractInput) {
     this.provider = input.provider;
-    this.wallet = input.wallet;
+    this.payer = input.payer ?? input.wallet;
+    this.collateralUtxos = input.payer?.collateral ?? [];
     this.settings = input.settings;
     this.builder = new TxBuilder({ network: input.network, provider: input.provider });
     const validators = getBundledValidators();
@@ -179,7 +189,7 @@ export class PositionContract {
       throw new Error("Activation requires zero paid installments");
     }
     const settingsUtxo = await this.requireSettings();
-    const { utxos } = await this.builder.readPayer(this.wallet);
+    const { utxos } = await this.builder.readPayer(this.payer);
     const seed = utxos[0];
     if (!seed) throw new Error("No UTxOs found in payer wallet");
     const scripts = this.getScripts(initial, seed);
@@ -211,10 +221,11 @@ export class PositionContract {
             ]
           : []),
         referenceInput({ utxo: settingsUtxo, label: "settings" }),
+        ...this.collateralParts(),
         guard.pubKey({ address: initial.developer }),
         guard.pubKey({ address: initial.holder }),
       ],
-      { payer: this.wallet },
+      { payer: this.payer },
     );
   }
 
@@ -257,9 +268,10 @@ export class PositionContract {
           ),
         }),
         referenceInput({ utxo: settingsUtxo, label: "settings" }),
+        ...this.collateralParts(),
         guard.pubKey({ address: current.holder }),
       ],
-      { payer: this.wallet },
+      { payer: this.payer },
     );
     return { built, next };
   }
@@ -316,11 +328,12 @@ export class PositionContract {
             ]
           : []),
         referenceInput({ utxo: settingsUtxo, label: "settings" }),
+        ...this.collateralParts(),
         guard.pubKey({ address: current.holder }),
         guard.pubKey({ address: newHolder }),
         guard.pubKey({ address: current.developer }),
       ],
-      { payer: this.wallet },
+      { payer: this.payer },
     );
     return { built, next, fee };
   }
@@ -345,5 +358,9 @@ export class PositionContract {
       throw new Error(`Settings UTxO not found at ${this.settings.address}`);
     }
     return settingsUtxo;
+  }
+
+  private collateralParts() {
+    return this.collateralUtxos.map((utxo) => collateralInput({ utxo }));
   }
 }
