@@ -10,13 +10,21 @@ import {
 } from "./settings.js";
 
 // Offline: Settings script derivation and datum encoding are pure.
-const DEPLOYMENT: SettingsDeployment = {
+const BASE_DEPLOYMENT = {
   seedUtxo: {
     txHash: "0000000000000000000000000000000000000000000000000000000000000000",
     outputIndex: 0,
   },
   authKeyHash: "00000000000000000000000000000000000000000000000000000000",
   applyDelay: 0,
+};
+const TREASURY = settingsRefFor(
+  { ...BASE_DEPLOYMENT, treasury: "" },
+  0,
+).address;
+const DEPLOYMENT: SettingsDeployment = {
+  ...BASE_DEPLOYMENT,
+  treasury: TREASURY,
 };
 
 describe("ProtocolSettings off-chain", () => {
@@ -37,28 +45,37 @@ describe("ProtocolSettings off-chain", () => {
   it.each([true, false])("round-trips pause_protocol = %s through the datum", (paused) => {
     const cbor = serializeData(
       settingsDatumToData({
-        current: protocolSettingsData(paused),
-        next: protocolSettingsData(!paused),
+        current: protocolSettingsData(paused, TREASURY),
+        next: protocolSettingsData(!paused, TREASURY),
         nextApply: 1_700_000_000_000,
       }),
       "Mesh",
     );
-    expect(decodeSettings(cbor).state).toEqual({
+    expect(decodeSettings(cbor, TREASURY).state).toEqual({
       paused,
-      pending: { paused: !paused, applyAfter: 1_700_000_000_000 },
+      treasury: TREASURY,
+      pending: {
+        paused: !paused,
+        treasury: TREASURY,
+        applyAfter: 1_700_000_000_000,
+      },
     });
   });
 
   it("decodes a datum with no pending proposal", () => {
     const cbor = serializeData(
       settingsDatumToData({
-        current: protocolSettingsData(false),
+        current: protocolSettingsData(false, TREASURY),
         next: null,
         nextApply: null,
       }),
       "Mesh",
     );
-    expect(decodeSettings(cbor).state).toEqual({ paused: false, pending: null });
+    expect(decodeSettings(cbor, TREASURY).state).toEqual({
+      paused: false,
+      treasury: TREASURY,
+      pending: null,
+    });
   });
 
   it("rejects a value that is not a ProtocolSettings record", () => {
@@ -66,6 +83,8 @@ describe("ProtocolSettings off-chain", () => {
       settingsDatumToData({ current: mConStr0([5]), next: null, nextApply: null }),
       "Mesh",
     );
-    expect(() => decodeSettings(cbor)).toThrow(/not a ProtocolSettings record/);
+    expect(() => decodeSettings(cbor, TREASURY)).toThrow(
+      /not a ProtocolSettings record/,
+    );
   });
 });

@@ -1,40 +1,36 @@
+import { pubKeyAddress, serializeAddressObj, stringToHex } from "@meshsdk/core";
 import { describe, expect, it } from "vitest";
 
 import {
   getBundledValidators,
-  GiftCardContract,
   hasBundledBlueprint,
+  PositionContract,
   type SettingsRef,
 } from "./contract.js";
-import { settingsRefFor } from "./settings.js";
+import type { PositionDatum } from "./plutus.js";
+import { settingsRefFor, type SettingsDeployment } from "./settings.js";
 
-// The blueprint is bundled before tests run (the npm "pretest" hook calls
-// scripts/bundle-blueprint.mjs), so these run only once the on-chain component
-// has been built. They need no wallet or network — script parameterisation and
-// address derivation are pure.
-const bundled = hasBundledBlueprint();
-
-// A throwaway seed UTxO — script derivation is pure, so any well-formed
-// reference works for an offline test.
-const SEED_UTXO = {
-  txHash: "0000000000000000000000000000000000000000000000000000000000000000",
-  outputIndex: 0,
+const SEED = { txHash: "00".repeat(32), outputIndex: 0 };
+const BASE = {
+  seedUtxo: SEED,
+  authKeyHash: "00".repeat(28),
+  applyDelay: 0,
 };
+const TREASURY = settingsRefFor({ ...BASE, treasury: "" }, 0).address;
+const DEPLOYMENT: SettingsDeployment = { ...BASE, treasury: TREASURY };
 
-function settingsRef(outputIndex: number): SettingsRef {
+function settingsRef(outputIndex = 0): SettingsRef {
   return settingsRefFor(
     {
-      seedUtxo: { ...SEED_UTXO, outputIndex },
-      authKeyHash: "00000000000000000000000000000000000000000000000000000000",
-      applyDelay: 0,
+      ...DEPLOYMENT,
+      seedUtxo: { ...DEPLOYMENT.seedUtxo, outputIndex },
     },
     0,
   );
 }
 
-function offlineContract(settings: SettingsRef): GiftCardContract {
-  return new GiftCardContract({
-    // Pure derivation does not touch these; cast for the offline test.
+function contract(settings: SettingsRef): PositionContract {
+  return new PositionContract({
     provider: undefined as never,
     wallet: undefined as never,
     network: "preprod",
@@ -42,32 +38,59 @@ function offlineContract(settings: SettingsRef): GiftCardContract {
   });
 }
 
-describe("GiftCard off-chain", () => {
-  it.runIf(bundled)("bundles both validators from the blueprint", () => {
-    const { giftCard, redeem } = getBundledValidators();
-    expect(giftCard.length).toBeGreaterThan(0);
-    expect(redeem.length).toBeGreaterThan(0);
+function initialPosition(): PositionDatum {
+  return {
+    version: 1n,
+    tokenName: stringToHex("position-1"),
+    developer: serializeAddressObj(pubKeyAddress("11".repeat(28)), 0),
+    holder: serializeAddressObj(pubKeyAddress("22".repeat(28)), 0),
+    agreementHash: "aa".repeat(32),
+    paymentPolicy: "33".repeat(28),
+    paymentAssetName: stringToHex("tUSD"),
+    totalPrice: 100_000n,
+    downPayment: 20_000n,
+    installmentAmount: 2_000n,
+    installmentCount: 40n,
+    paidInstallments: 0n,
+    paidAmount: 20_000n,
+    outstandingAmount: 80_000n,
+    transferFeeBps: 100n,
+  };
+}
+
+describe("Position off-chain", () => {
+  it.runIf(hasBundledBlueprint())("bundles both position validators", () => {
+    const validators = getBundledValidators();
+    expect(validators.position.length).toBeGreaterThan(0);
+    expect(validators.positionToken.length).toBeGreaterThan(0);
   });
 
-  it.runIf(bundled)(
-    "derives a policy id and redeem address from the bundled blueprint",
-    () => {
-      const scripts = offlineContract(settingsRef(0)).getScripts("hello world", SEED_UTXO);
+  it.runIf(hasBundledBlueprint())("derives stable scripts and token unit", () => {
+    const scripts = contract(settingsRef()).getScripts(initialPosition(), SEED);
+    expect(scripts.positionScriptHash).toMatch(/^[0-9a-f]{56}$/);
+    expect(scripts.policyId).toMatch(/^[0-9a-f]{56}$/);
+    expect(scripts.positionAddress).toMatch(/^addr_test/);
+    expect(scripts.unit).toBe(scripts.policyId + stringToHex("position-1"));
+    expect(contract(settingsRef()).getScripts(initialPosition(), SEED)).toEqual(scripts);
+  });
 
-      // Policy id is a 28-byte blake2b-224 hash → 56 hex chars.
-      expect(scripts.policyId).toMatch(/^[0-9a-f]{56}$/);
-      // Preview/preprod script addresses are bech32 with the `addr_test` HRP.
-      expect(scripts.redeemAddress.startsWith("addr_test")).toBe(true);
-      // The asset unit is policy id + hex token name ("hello world").
-      expect(scripts.unit).toBe(scripts.policyId + "68656c6c6f20776f726c64");
-    },
-  );
+  it.runIf(hasBundledBlueprint())("binds scripts to Settings and seed", () => {
+    const initial = initialPosition();
+    const first = contract(settingsRef()).getScripts(initial, SEED);
+    const otherSettings = contract(settingsRef(1)).getScripts(initial, SEED);
+    const otherSeed = contract(settingsRef()).getScripts(initial, {
+      ...SEED,
+      outputIndex: 1,
+    });
+    expect(otherSettings.positionScriptHash).not.toBe(first.positionScriptHash);
+    expect(otherSeed.positionScriptHash).toBe(first.positionScriptHash);
+    expect(otherSeed.policyId).not.toBe(first.policyId);
+  });
 
-  it.runIf(bundled)("binds the redeem address to the Settings instance", () => {
-    const a = offlineContract(settingsRef(0)).getScripts("hello world", SEED_UTXO);
-    const b = offlineContract(settingsRef(1)).getScripts("hello world", SEED_UTXO);
-    // Same mint policy, different redeem script: the settings are a parameter.
-    expect(b.policyId).toBe(a.policyId);
-    expect(b.redeemAddress).not.toBe(a.redeemAddress);
+  it.runIf(hasBundledBlueprint())("rejects inconsistent state before building", () => {
+    const invalid = { ...initialPosition(), outstandingAmount: 79_999n };
+    expect(() => contract(settingsRef()).getScripts(invalid, SEED)).toThrow(
+      /outstandingAmount/,
+    );
   });
 });

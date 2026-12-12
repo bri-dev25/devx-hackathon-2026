@@ -1,3 +1,4 @@
+use cardano/address.{Address}
 use cardano/assets.{AssetName, PolicyId}
 use cardano/transaction.{Transaction}
 use contracts_library/settings/utils.{get_settings_datum}
@@ -11,29 +12,30 @@ use contracts_library/settings/utils.{get_settings_datum}
 //   just -f off-chain/Justfile pause           # set pause_protocol = true
 //   just -f off-chain/Justfile unpause         # set pause_protocol = false
 //
-// The gift card is bound to that deployment's settings NFT through the
-// `redeem` validator's parameters.
+// Each position validator is bound to that deployment's settings NFT through
+// its parameters.
 
-/// The protocol-wide settings stored in the contracts-library Settings UTxO
-/// (its datum's `current` field). A single-field record encodes as
-/// `Constr(0, [_])`, the shape the library's `settings_typed` validator
-/// requires (the variant this project deploys). To hold more settings, wrap
-/// them in that single field (e.g. `ProtocolSettings { params: Params }`), or
-/// build your own Settings validator with contracts-library-aiken.
-pub type ProtocolSettings {
+pub type PositionParams {
   pause_protocol: Bool,
+  treasury: Address,
+}
+
+/// The typed ContractsLibrary Settings validator requires `Constr(0, [_])`,
+/// so all protocol parameters live behind this single `params` field.
+pub type PositionSettings {
+  params: PositionParams,
 }
 
 /// Read the settings from the transaction's reference input that holds the
 /// settings NFT. Fails if that reference input is missing or malformed.
 /// `settings_policy` and `settings_token_name` must come from validator
 /// parameters, never from a datum or redeemer.
-pub fn read(
+pub fn read_position(
   tx: Transaction,
   settings_policy: PolicyId,
   settings_token_name: AssetName,
-) -> ProtocolSettings {
+) -> PositionSettings {
   let datum = get_settings_datum(tx, settings_policy, settings_token_name)
-  expect settings: ProtocolSettings = datum.current
+  expect settings: PositionSettings = datum.current
   settings
 }

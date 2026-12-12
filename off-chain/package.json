@@ -1,7 +1,7 @@
 {
   "name": "devx-hackathon-2026-off-chain",
   "version": "0.0.0",
-  "description": "Off-chain GiftCard + contracts-library Settings bindings for devx-hackathon-2026 — importable as a library",
+  "description": "Contractual-position and ContractsLibrary Settings bindings for devx-hackathon-2026",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -36,6 +36,7 @@
   "dependencies": {
     "@contracts-library/meshjs": "0.2.0",
     "@meshsdk/core": "2.0.1",
+    "@meshsdk/core-cst": "2.0.1",
     "dotenv": "^16.4.0"
   },
   "devDependencies": {
