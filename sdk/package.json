@@ -1,0 +1,13 @@
+{
+  "name": "devx-hackathon-2026-sdk",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    "./types": {
+      "types": "./types.ts"
+    },
+    "./protocol": {
+      "types": "./protocol.ts"
+    }
+  }
+}

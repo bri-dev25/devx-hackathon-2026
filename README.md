@@ -39,6 +39,7 @@ devx-hackathon-2026/
 ├── .env.example                # Connection seam template (copy to gitignored .env)
 ├── on-chain/                   # Aiken — Luis's validators
 ├── off-chain/                  # MeshJS (TypeScript) — Luis's transactions
+├── backend/                    # Node — real ProtocolSDK service and persistence
 ├── devnet/                     # Yaci DevKit (TypeScript)
 ├── frontend/                   # Vite + React — Brigitte's UI
 ├── blueprint/                  # CIP-57 Plutus blueprint (drop or build plutus.json here)
@@ -81,6 +82,20 @@ just -f off-chain/Justfile unpause
 ```
 
 The library is pre-release and not audited: its behavior and script hashes may change between v0.x versions. The Aiken and npm integrations are pinned together at `0.2.0`. The current MVP enforces the developer's payment-key signature directly; it does not claim Smart Wallet multisig.
+
+## Protocol backend
+
+The `backend/` component is the private, non-custodial implementation behind
+`ProtocolSDK`. It persists local MVP state under the gitignored
+`backend/.data/` directory. With Yaci running (or a configured Preprod
+provider), start it with:
+
+```bash
+just -f backend/Justfile dev
+```
+
+Wallet keys never enter this service; the browser supplies CIP-30 data
+signatures and transaction witness sets.
 
 ## Devnet: Yaci DevKit
 
