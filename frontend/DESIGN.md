@@ -181,3 +181,21 @@ and the side menu on every screen.
 A gated route reached without a session redirects to `/connect?next=<path>`, so
 a private invitation to an offer or a transfer survives the sign-in. `next` is
 accepted only as a single in-app path.
+
+## Page background
+
+`public/bg-edificios.jpg` is pinned to the bottom right of both shells —
+`right bottom / cover / no-repeat / fixed` — so the skyline stays put while
+the content scrolls. Three layers, declared on `.app` and `.layout`:
+
+1. A veil, `linear-gradient(105deg, rgba(248,250,252,.92), rgba(248,250,252,.02))`,
+   over the image. It is opaque on the left, where headings and ledes sit
+   directly on the page, and clears to the right so the towers read.
+2. The image itself.
+3. A sky wash behind it, so the page still looks finished while the image
+   loads or if it is ever missing.
+
+Below `860px` the image scales up until the towers reach the text column, so
+the veil holds at `.96` across the first 42% before it clears. This is the one
+place a gradient is allowed; `i18n.test.ts` asserts every other surface stays
+flat.

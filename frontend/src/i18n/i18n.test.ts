@@ -55,8 +55,18 @@ describe("design tokens", () => {
     expect(css()).not.toMatch(/Poppins|Georgia|Fraunces|Newsreader|Palatino|Iowan/);
   });
 
-  it("uses flat surfaces, not gradients", () => {
-    expect(css()).not.toMatch(/linear-gradient|radial-gradient/);
+  it("uses flat surfaces: gradients belong to the page backdrop only", () => {
+    // The backdrop layers a veil and a sky wash under the skyline image.
+    // Everything a person reads on — cards, buttons, pills — stays flat.
+    const backdrop = /\.app,\s*\n\s*\.layout \{[\s\S]*?\n\}/g;
+    const surfaces = css().replace(backdrop, "");
+    expect(surfaces).not.toMatch(/linear-gradient|radial-gradient/);
+  });
+
+  it("pins the skyline to the bottom right and keeps the text veil over it", () => {
+    const sheet = css();
+    expect(sheet).toContain('url("/bg-edificios.jpg") right bottom / cover no-repeat fixed');
+    expect(sheet).toContain("rgba(248, 250, 252, 0.92)");
   });
 
   it("stays mobile-first", () => {

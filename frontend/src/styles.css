@@ -84,6 +84,37 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* ----------------------------------------------------------------------
+   Page background.
+
+   Three layers, topmost first: a veil that keeps the left side — where the
+   headings and the lede sit directly on the page — readable, the skyline
+   pinned to the bottom right, and a sky wash behind it so the page still
+   looks finished if the image is missing or slow.
+
+   `fixed` on all three so the skyline stays put while the content scrolls.
+   ---------------------------------------------------------------------- */
+
+.app,
+.layout {
+  background:
+    linear-gradient(105deg, rgba(248, 250, 252, 0.92), rgba(248, 250, 252, 0.02)) fixed,
+    url("/bg-edificios.jpg") right bottom / cover no-repeat fixed,
+    linear-gradient(170deg, #E8F1FC 0%, #F5F9FD 48%, #FFFFFF 100%) fixed;
+}
+
+/* Narrow screens scale the image up until the towers reach the text column,
+   so the veil carries further across before it clears. */
+@media (max-width: 860px) {
+  .app,
+  .layout {
+    background:
+      linear-gradient(105deg, rgba(248, 250, 252, 0.96) 42%, rgba(248, 250, 252, 0.3)) fixed,
+      url("/bg-edificios.jpg") right bottom / cover no-repeat fixed,
+      linear-gradient(170deg, #E8F1FC 0%, #F5F9FD 48%, #FFFFFF 100%) fixed;
+  }
+}
+
 /* Type scale, taken from the reference screens. */
 h1, h2, h3, button, input, select { font-family: var(--sans); }
 h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.03em; }
