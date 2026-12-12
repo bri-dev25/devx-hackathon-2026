@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import type { PaymentQuote, Position, TransactionSession } from "../../../sdk/types";
 
 import { useApp } from "../app/AppContext";
+import { useWorkspace } from "../app/WorkspaceContext";
 import { Icon } from "../components/icons";
 import { SigningPanel } from "../components/SigningPanel";
 import { useBusy } from "../components/useBusy";
@@ -25,30 +26,25 @@ import {
   Row,
   Rows,
 } from "../components/ui";
+import { Line, Lines, OriginalListing, SectionHead } from "../components/workspace";
 import { formatIsoDate, formatTimestamp } from "../lib/dates";
+import { explorerTxUrl } from "../lib/explorer";
 import { formatFeeBps, formatRatio } from "../lib/money";
-import {
-  copy,
-  mapsEmbedSrc,
-  mapsExternalHref,
-  positionNeedsAction,
-  propertyProfile,
-} from "../lib/properties";
+import { positionNeedsAction, propertyView } from "../lib/property";
 import { installmentStatus, isTerminalTransaction, positionStatus } from "../lib/status";
 
 /**
  * One contract in full.
  *
- * Ordered the way the reference design is: identity of the building, then one
- * block of progress figures, then where it is being built, then the last few
- * instalments. The schedule, the agreement and the identifiers sit in folds,
- * because they are reference material a holder opens occasionally — not every
- * visit. The single action lives in a bar pinned to the bottom of the screen,
- * so it is reachable with a thumb and never scrolls away.
+ * Identity of the contract, then the money, then the next instalment and the
+ * one action it allows. The schedule, the agreement and the identifiers sit in
+ * folds: reference material a holder opens occasionally, not on every visit.
+ * The action lives in a bar pinned to the bottom so it stays within reach.
  */
 export function PositionDetailScreen() {
   const { positionId = "" } = useParams();
-  const { sdk, ensureAccount } = useApp();
+  const { sdk, ensureAccount, mode, session: auth } = useApp();
+  const { reload } = useWorkspace();
   const { t, locale } = useI18n();
   const { pending, error, run } = useBusy();
   const [position, setPosition] = useState<Position | null>(null);
@@ -83,18 +79,19 @@ export function PositionDetailScreen() {
       </Page>
     );
   }
-  if (!position) return <Loading />;
+  if (!position) return <Loading label={t("loading.contract")} />;
 
+  const property = propertyView(position.propertyReference);
   const status = positionStatus(position.status);
   const needsAction = positionNeedsAction(position, false);
-  const profile = propertyProfile(position.propertyReference);
   const idle = !session || isTerminalTransaction(session.status);
+  const isHolder = auth?.address === position.holderAddress;
   const canPay = position.allowedActions.includes("PAY_INSTALLMENT") && idle;
-  const recent = [...position.payments].reverse().slice(0, 3);
+  const recent = [...position.payments].reverse().slice(0, 4);
 
   return (
     <Page
-      title={profile.name}
+      title={property.name}
       back={
         <Link className="back-link" to="/positions">
           <Icon name="arrowLeft" size={18} />
@@ -103,15 +100,16 @@ export function PositionDetailScreen() {
       }
     >
       <div className="detail-chips">
-        <span>{copy(locale, profile.specs)}</span>
-        <span>{copy(locale, profile.delivery)}</span>
+        <span>{property.detail ?? t("property.noDetail")}</span>
         <Badge label={t(status.key)} tone={status.tone} />
+        <OriginalListing url={property.originalUrl} />
       </div>
 
       <div className="quick-row">
         <button
           type="button"
           className="button quiet"
+          disabled={pending}
           onClick={() =>
             void run(async () => {
               window.open(await sdk.getDocumentUrl(position.document.id), "_blank", "noopener");
@@ -121,23 +119,18 @@ export function PositionDetailScreen() {
           <Icon name="document" size={17} />
           {t("detail.quickDoc")}
         </button>
-        <a className="button quiet" href={profile.listingUrl} target="_blank" rel="noreferrer">
-          <Icon name="building" size={17} />
-          {t("detail.quickListing")}
-        </a>
-        <a className="button quiet" href="#ubicacion">
-          <Icon name="pin" size={17} />
-          {t("detail.quickMap")}
-        </a>
+        <Link className="button quiet" to="/payments">
+          <Icon name="pay" size={17} />
+          {t("detail.quickPayments")}
+        </Link>
       </div>
 
-      {/* The figures this screen exists for, on the deep surface so they read
-          as money rather than as another row of the page. */}
+      {/* The figures this screen exists for, on the deep surface. */}
       <section className="money-panel balance-block">
         <div className="balance-head">
           <strong className="balance-pct">{formatRatio(position.paidAmount, position.totalPrice, locale)}</strong>
           <span className="balance-count">
-            {t("pill.installments", { paid: position.paidInstallments, total: position.totalInstallments })}
+            {t("card.installmentsPaid", { paid: position.paidInstallments, total: position.totalInstallments })}
           </span>
         </div>
         <Progress paid={position.paidAmount} total={position.totalPrice} tone={needsAction ? "warn" : "good"} />
@@ -180,6 +173,7 @@ export function PositionDetailScreen() {
               {/* Exact: this is the figure the person is about to authorise. */}
               <Money amount={quote.amount} asset={quote.asset} exact />
             </Row>
+            <Row label={t("detail.asset")}>{quote.asset.symbol}</Row>
             <Row label={t("detail.before")}>
               <Money amount={quote.outstandingBefore} asset={quote.asset} exact />
             </Row>
@@ -213,56 +207,59 @@ export function PositionDetailScreen() {
           onSession={(next) => {
             setSession(next);
             if (isTerminalTransaction(next.status)) {
+              setQuote(null);
               void load().catch((caught) => setLoadError(caught));
+              void reload();
             }
           }}
         />
       ) : null}
 
-      {/* Where it is being built. Compact: an address, a map, a link out. */}
-      <section className="place" id="ubicacion">
-        <div className="place-head">
-          <span className="place-address">
-            <Icon name="pin" size={18} />
-            {profile.street}
-          </span>
-          <a href={mapsExternalHref(profile.mapsQuery)} target="_blank" rel="noreferrer">
-            {t("detail.seeMap")}
-          </a>
+      <section className="stack">
+        <SectionHead
+          title={t("detail.lastPayments")}
+          action={
+            <Link className="button quiet" to="/payments">
+              {t("detail.allPayments")}
+            </Link>
+          }
+        />
+        <div className="card">
+          {recent.length === 0 ? <p className="muted">{t("detail.noPayments")}</p> : null}
+          <Lines>
+            {recent.map((payment) => {
+              const link = explorerTxUrl(payment.txHash, mode);
+              return (
+                <Line
+                  key={`${payment.txHash}-${payment.installmentIndex ?? "down"}`}
+                  icon="check"
+                  tone="good"
+                  title={
+                    payment.kind === "DOWN_PAYMENT"
+                      ? t("payments.downPayment")
+                      : t("payments.installmentShort", { n: payment.installmentIndex ?? "" })
+                  }
+                  body={formatTimestamp(payment.paidAt, locale)}
+                >
+                  <span className="line-amount">
+                    <Money amount={payment.amount} asset={position.asset} />
+                  </span>
+                  {link ? (
+                    <a className="proof-link" href={link} target="_blank" rel="noreferrer noopener">
+                      <Icon name="external" size={14} />
+                      {t("payments.receipt")}
+                    </a>
+                  ) : (
+                    <span className="proof" title={payment.txHash}>
+                      <Icon name="checkCircle" size={14} />
+                      {t("payments.receipt")}
+                    </span>
+                  )}
+                </Line>
+              );
+            })}
+          </Lines>
         </div>
-        <div className="map-frame">
-          <iframe
-            title={t("map.title")}
-            src={mapsEmbedSrc(profile.mapsQuery)}
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-            data-testid="location-map"
-          />
-        </div>
-      </section>
-
-      <section className="history-block">
-        <h2>{t("detail.lastPayments")}</h2>
-        {recent.length === 0 ? <p className="muted">{t("detail.noPayments")}</p> : null}
-        <ul className="history">
-          {recent.map((payment) => (
-            <li key={payment.txHash}>
-              <div>
-                <strong>
-                  {payment.kind === "DOWN_PAYMENT"
-                    ? t("detail.downPayment")
-                    : t("detail.installmentN", { n: payment.installmentIndex ?? "" })}{" "}
-                  · {formatTimestamp(payment.paidAt, locale)}
-                </strong>
-                <span className="receipt" title={payment.txHash}>
-                  <Icon name="checkCircle" size={14} />
-                  {t("detail.receipt")}
-                </span>
-              </div>
-              <Money amount={payment.amount} asset={position.asset} />
-            </li>
-          ))}
-        </ul>
       </section>
 
       <Fold title={t("detail.allInstallments")}>
@@ -299,9 +296,13 @@ export function PositionDetailScreen() {
 
       <Fold title={t("detail.contractData")}>
         <Rows>
-          <Row label={t("plan.listed")}>{copy(locale, profile.listed)}</Row>
+          <Row label={t("detail.reference")}>{position.propertyReference}</Row>
+          <Row label={t("detail.asset")}>{position.asset.symbol}</Row>
           <Row label={t("detail.fee")}>{formatFeeBps(position.transferFeeBps)}</Row>
-          <Row label={t("detail.document")}>{position.document.name}</Row>
+          <Row label={t("detail.document")}>
+            {position.document.name}
+            <small>{position.document.sha256}</small>
+          </Row>
           <Row label={t("detail.developer")}>
             <PersonName address={position.developerAddress} />
           </Row>
@@ -328,7 +329,7 @@ export function PositionDetailScreen() {
 
       <p className="legal-note">{t("detail.lede")}</p>
 
-      {canPay && !quote && position.nextInstallment ? (
+      {canPay && !quote && position.nextInstallment && isHolder ? (
         <ActionBar>
           <button
             type="button"

@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import type { Asset } from "../../../sdk/types";
 
 import { useApp } from "../app/AppContext";
+import { useWorkspace } from "../app/WorkspaceContext";
 import { useI18n } from "../i18n/LanguageProvider";
 import type { MessageKey } from "../i18n/messages";
 import { formatIsoDate } from "../lib/dates";
@@ -14,12 +15,22 @@ import { useBusy } from "../components/useBusy";
 
 export function OfferFormScreen() {
   const { sdk, mode } = useApp();
+  const { reload } = useWorkspace();
   const { t } = useI18n();
   const navigate = useNavigate();
   const { pending, error, run } = useBusy();
   const [assets, setAssets] = useState<Asset[]>([]);
   const [assetId, setAssetId] = useState("");
   const [propertyReference, setPropertyReference] = useState("");
+  /**
+   * The developer's own published page for the unit, if they have one.
+   *
+   * INTERIM — contract v2.1 has no field for it, so it is appended to
+   * `propertyReference`, which is free text, and read back out of there. A
+   * dedicated optional `propertyUrl` on `OfferTerms` has to be agreed with
+   * Luis before this can be done properly.
+   */
+  const [originalUrl, setOriginalUrl] = useState("");
   const [buyerAddress, setBuyerAddress] = useState("");
   const [total, setTotal] = useState("100000");
   const [down, setDown] = useState("20000");
@@ -50,6 +61,8 @@ export function OfferFormScreen() {
   const totalAmount = parseMajorUnits(total, decimals);
   const downAmount = parseMajorUnits(down, decimals);
   const feeBps = parseFeePercent(fee);
+  // Only https, so a listing link can never downgrade the page it opens from.
+  const badUrl = originalUrl.trim() !== "" && !isHttpsUrl(originalUrl.trim());
   const countNumber = Number(count);
   const schedule = useMemo(() => {
     if (!totalAmount || !downAmount || !Number.isInteger(countNumber)) {
@@ -76,9 +89,13 @@ export function OfferFormScreen() {
           event.preventDefault();
           void run(async () => {
             if (!file || !asset || !schedule.ok || !totalAmount || !downAmount || feeBps === null) return;
+            const trimmedUrl = originalUrl.trim();
+            if (trimmedUrl && !isHttpsUrl(trimmedUrl)) return;
             const document = await sdk.uploadDocument(file);
             const offer = await sdk.createOffer({
-              propertyReference,
+              propertyReference: trimmedUrl
+                ? `${propertyReference.trim()} · ${trimmedUrl}`
+                : propertyReference.trim(),
               buyerAddress,
               assetId: asset.id,
               totalPrice: totalAmount,
@@ -87,6 +104,7 @@ export function OfferFormScreen() {
               transferFeeBps: feeBps,
               contractDocumentId: document.id,
             });
+            await reload();
             navigate(`/offers/${offer.id}`);
           });
         }}
@@ -95,6 +113,18 @@ export function OfferFormScreen() {
           <label className="field">
             {t("form.reference")}
             <input value={propertyReference} onChange={(event) => setPropertyReference(event.target.value)} required />
+          </label>
+          <label className="field">
+            {t("form.originalUrl")}
+            <input
+              type="url"
+              inputMode="url"
+              value={originalUrl}
+              placeholder="https://"
+              onChange={(event) => setOriginalUrl(event.target.value)}
+            />
+            <small>{t("form.originalUrlNote")}</small>
+            {badUrl ? <span className="form-error">{t("form.originalUrlBad")}</span> : null}
           </label>
           <label className="field">
             {t("form.buyer")}
@@ -184,10 +214,19 @@ export function OfferFormScreen() {
           <p className="muted">{t("form.docHint")}</p>
         </Card>
         <ErrorNote error={error} />
-        <button className="button primary" type="submit" disabled={pending || !schedule.ok || feeBps === null || !file}>
+        <button className="button primary" type="submit" disabled={pending || !schedule.ok || feeBps === null || !file || badUrl}>
           {pending ? t("form.creating") : t("form.create")}
         </button>
       </form>
     </Page>
   );
+}
+
+/** https only: a listing link must never downgrade the page it opens from. */
+function isHttpsUrl(value: string): boolean {
+  try {
+    return new URL(value).protocol === "https:";
+  } catch {
+    return false;
+  }
 }

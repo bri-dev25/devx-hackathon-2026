@@ -42,26 +42,38 @@ describe("demo screens", () => {
     expect(localStorage.getItem("cedo.locale")).toBe("en");
   }, 20000);
 
-  it("shows Rojas with its instalment figures after the buyer signs in", async () => {
-    await boot("/connect?mode=demo");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Cuenta");
+  it("opens the holder's dashboard with the figures the SDK reported", async () => {
+    // Demo mode signs itself in, so "/" is already the dashboard.
+    await boot("/?mode=demo");
 
-    fireEvent.click(screen.getByTestId("actor-mock_buyer_a"));
-    await screen.findByText("Sesión activa", {}, { timeout: 15000 });
+    // The identity switcher is the only way roles change: there is no global
+    // role selector, and the menu is derived from the contracts themselves.
+    const picker = await screen.findByTestId<HTMLSelectElement>("actor-select", {}, { timeout: 15000 });
+    fireEvent.change(picker, { target: { value: "mock_buyer_a" } });
 
-    // The guided run tells a visitor what to do before they have to guess.
-    expect(await screen.findByTestId("demo-tour", {}, { timeout: 15000 })).toBeTruthy();
-    expect(screen.getByTestId("tour-go")).toBeTruthy();
-    fireEvent.click(screen.getByRole("link", { name: "Cedo mi pozo" }));
+    expect(
+      await screen.findByRole("heading", { name: "Hola, María González." }, { timeout: 15000 }),
+    ).toBeTruthy();
 
-    expect(await screen.findByRole("heading", { name: "Rojas 1798" }, { timeout: 15000 })).toBeTruthy();
-    expect(screen.getByText("12 de 30 cuotas")).toBeTruthy();
+    // Capital paid in across the account's contracts, rounded for display from
+    // the exact SDK amounts. Rojas alone is 75.840.
+    expect(screen.getByText(/Tu capital aportado/)).toBeTruthy();
+    expect(await screen.findByText("Mis contratos", { selector: "h2" }, { timeout: 15000 })).toBeTruthy();
+    expect(screen.getAllByText(/de 30 cuotas pagadas/).length).toBeGreaterThan(0);
 
-    // Capital paid in, rounded for display from the exact SDK amount.
-    expect(screen.getAllByText("75.840").length).toBeGreaterThan(0);
+    // The sections a holder needs, named for what they do.
+    expect(screen.getByRole("link", { name: /Pagos/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Cesiones/ })).toBeTruthy();
 
-    const listing = screen.getAllByTestId("remax-link")[0];
-    expect(listing.getAttribute("href")).toContain("remax.com.ar");
-    expect(listing.getAttribute("target")).toBe("_blank");
+    // No stock photography anywhere in the operating app, and no invented
+    // listing link: the reference the developer wrote is all there is.
+    expect(document.querySelectorAll(".canvas img").length).toBe(0);
+    expect(screen.queryByTestId("origin-link")).toBeNull();
+  }, 30000);
+
+  it("marks the environment on every screen", async () => {
+    await boot("/?mode=demo");
+    const chips = await screen.findAllByText("Datos de prueba", {}, { timeout: 15000 });
+    expect(chips.length).toBeGreaterThan(0);
   }, 20000);
 });

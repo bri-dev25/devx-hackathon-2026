@@ -1,13 +1,13 @@
-# Design system — Cedo mi pozo
+# Design system — Cedo mi Pozo
 
-The single reference for how the interface looks. Tokens live in
+The single reference for how the operating app looks. Tokens live in
 [`src/styles.css`](src/styles.css) under `:root`; this file explains what they
 are for. Change a value there, never in an individual rule.
 
 `src/i18n/i18n.test.ts` asserts that every colour below is declared as a token,
-that Poppins is the only interface face, that the corner radii stay on the
-documented scale, and that no gradient creeps back in. If you change the
-palette, change that test in the same commit.
+that Plus Jakarta Sans is the only interface face, that the corner radii stay on
+the documented scale, that no gradient creeps back in, and that no photography
+reaches the app. If you change the palette, change that test in the same commit.
 
 ---
 
@@ -15,96 +15,111 @@ palette, change that test in the same commit.
 
 | Token | Value | Used for |
 |---|---|---|
-| `--bg` / `--ice` | `#EDF1FC` | Page background |
-| `--light-blue` | `#DCEEFF` | Header, hero, chips, the next-due block |
-| `--surface` | `#FFFFFF` | Cards — the only white on the page |
+| `--bg` | `#F5F7FB` | Page background |
+| `--ice` / `--light-blue` | `#EAF0FF` | Active menu item, icon tiles, the next-due block |
+| `--surface` | `#FFFFFF` | Cards and the side menu — the only white on the page |
 | `--paper` | `#F8FAFC` | Table headers, the URL field |
-| `--primary` / `--accent` | `#2775CA` | The one primary action, links, active tab |
-| `--primary-hover` | `#1D5FA8` | Primary hover, link text on light blue |
-| `--ink` | `#1C132C` | Body and headings |
-| `--muted` | `#64748B` | Labels, captions, secondary text |
-| `--neutral` | `#434763` | Body copy that is secondary but still read |
-| `--line` | `#E2E8F0` | Borders inside a card |
-| `--line-strong` | `#CBD5E1` | Section separators and card outlines |
-| `--good` | `#0E9F6E` | Up to date, verified, the developer's fee |
-| `--warn` | `#B45309` | Action needed, transfer under way, demo mode |
-| `--bad` | `#B91C1C` | Errors, reject |
+| `--primary` / `--accent` | `#245BDC` | The one primary action, links, active item, progress |
+| `--primary-hover` | `#1B48B2` | Primary hover |
+| `--deep` | `#152D58` | The institutional navy: one money block per screen |
+| `--ink` | `#17243B` | Body and headings |
+| `--muted` | `#62718A` | Labels, captions, secondary text |
+| `--neutral` | `#53647B` | Body copy that is secondary but still read |
+| `--line` | `#E3E9F1` | Card borders and section hairlines |
+| `--line-strong` | `#CDD7E6` | Inputs and stronger separators |
+| `--good` | `#167852` | Up to date, confirmed, the developer's fee |
+| `--warn` | `#8A5A10` | Action needed, transfer under way, demo mode |
+| `--bad` | `#B4231F` | Errors, reject |
 
 **One accent per screen.** A card does not get its own colour. Status colour
-appears on a pill, a progress bar or a badge — never as a card background.
+appears on a pill, a progress bar or a badge — never as a card background. The
+deep navy appears exactly once per screen, on the block that carries money.
 
 ## Type
 
-Poppins for the entire interface. Source Code Pro **only** for identifiers that
-a person may need to compare character by character: addresses, token ids,
-agreement fingerprints. Never for money, dates or prose.
+Plus Jakarta Sans for the entire interface. Source Code Pro **only** for
+identifiers a person may need to compare character by character: addresses,
+token ids, agreement fingerprints. Never for money, dates or prose.
 
 | Role | Size / line | Weight | Tracking |
 |---|---|---|---|
-| Hero and page title (`h1`) | 30 / 38 | 700 | -0.5px |
+| Page title (`h1`) | 30 / 38 | 700 | -0.5px |
+| Hero figure | clamp(30, 7vw, 44) | 800 | -0.03em |
 | Landing section (`h2`) | 28 / 36 | 700 | -0.5px |
-| Card title | 22 / 30 | 600 | -0.25px |
-| Section (`h2`) | 18 / 24 | 600 | -0.15px |
-| Title (`h3`) | 16 / 24 | 600 | — |
-| Body | 16 / 24 or 15 / 22 | 400 | — |
-| Small body | 13 / 18 | 400 | — |
-| Label | 13 or 12 | 500 | — |
+| Card title | 20–22 | 700–800 | -0.02em |
+| Section (`h2`) | 19 / 24 | 600 | -0.15px |
+| Metric tile | 22–24 | 800 | -0.02em |
+| Title (`h3`) | 15–16 | 700 | — |
+| Body | 15 / 22 | 400 | — |
+| Small body / label | 12–13 | 500–700 | — |
 
-At `680px` the hero alone steps up to 40 / 48. Every figure uses
-`font-variant-numeric: tabular-nums`, so columns line up and a number does not
-jump as it updates.
+Every figure uses `font-variant-numeric: tabular-nums`, so columns line up and a
+number does not jump as it updates.
 
 ## Spacing
 
 A single scale, `--s1` to `--s7` — `4 / 8 / 12 / 16 / 24 / 32 / 40px` — plus
-`--page-margin` at `20px`. Use the tokens, not literal pixels. Generous by
-default: a card breathes at `--s5` inside, sections separate at `--s5`.
+`--page-margin` at `20px` and `--sidebar` at `240px`. Use the tokens, not
+literal pixels. A card breathes at `--s5` inside; sections separate at `--s5`.
 
 ## Shape and elevation
 
-- `--radius` `12px` for cards and chips-with-corners, `--radius-sm` `8px` for
-  buttons and inputs, `--radius-xs` `4px`, `--radius-lg` `16px` for the hero,
+- `--radius-lg` `20px` for cards and the money block, `--radius` `12px` for
+  buttons, chips and inputs, `--radius-sm` `8px`, `--radius-xs` `4px`,
   `--radius-pill` for pills and badges.
-- Borders carry the structure. `--shadow` is a 4%-opacity hairline;
-  `--shadow-lift` is reserved for something that genuinely floats.
-  **No gradients anywhere.**
+- **Borders carry the structure, not shadows.** `--shadow` is a 4%-opacity
+  hairline; `--shadow-lift` and `--shadow-deep` are reserved for the two
+  surfaces that genuinely float. **No gradients anywhere.**
 
 ## Layout
 
-Mobile first. One column by default; the portfolio grid, the benefits and the
-inline hero buttons appear at `680px`, and the frame relaxes at `900px`.
-Content is capped at `56rem`.
+Two shells, chosen by whether there is a session:
 
-Verified at **390px** and **1280px** in Chrome by rendering the app inside an
-iframe of that exact width — the window-resize tool reports success without
-changing the viewport, so it cannot be used for this. No horizontal scroll at
-either width.
+- **Public** (`.app` / `.chrome` / `.frame`) — the landing and the sign-in
+  screen. Brand, language switch, content capped at `56rem`.
+- **Workspace** (`.layout`) — everything behind sign-in. A side menu from
+  `960px` up; below that the same menu becomes a horizontal scrolling rail
+  under the brand, which is what keeps it usable on a phone. Content caps at
+  `1180px`.
+
+Mobile first throughout. Metric tiles go three-up at `560px`, the contract grid
+two-up at `860px`, the side menu appears at `960px`.
 
 `overflow-x: hidden` is set on `<html>` **only**. The same rule on `<body>`
 turns body into a scroll container and silently kills `position: sticky`, which
 the bottom action bar depends on.
 
+## Navigation
+
+The menu is **derived from the contracts the account takes part in**, never from
+a role selector — roles are per contract (`docs/DECISIONS.md` D04). A holder
+sees *Mis contratos* and *Pagos*; a developer on the same screens sees
+*Contratos* and *Cobranzas*; an account on both sides sees both groups inside
+those screens. `buildSections` in `src/components/Shell.tsx` is the only place
+this is decided, and the counts next to a section come from `allowedActions`.
+
 ## Rules the screens follow
 
-1. **One primary action per screen**, and on the two task screens it lives in
+1. **One primary action per screen**, and on a task screen it lives in
    `ActionBar` — pinned to the bottom of the viewport, within thumb reach.
    Everything else is an outline button or a quiet text link.
 2. **Money is capped at two decimals** for display (`formatAmountDisplay`). The
    exact `Amount` from the SDK is what gets signed and submitted, and it is in
    the `title` attribute when display rounding hid digits. A figure the user is
-   about to authorise renders with `exact`.
-3. **Cards are positions, not listings.** A card shows capital paid in,
-   instalments, progress and the next due date. Asking price, schedule,
-   agreement hash and map belong in the detail, and the drier parts of the
-   detail belong in a `Fold`.
-4. **Nobody is named who has not been authenticated.** In demo mode the three
+   about to authorise renders with `exact`, and names its asset.
+3. **No photography, no listings data.** The integration contract carries one
+   piece of property information — `propertyReference`, free text the developer
+   wrote. `src/lib/property.ts` derives everything on screen from it. The app
+   invents no building, no neighbourhood, no agency and no link. The one image
+   left in the repository belongs to the public landing's preview card.
+4. **"Ver propiedad original" is informational.** It appears only when the
+   developer supplied a URL, opens in a new tab, and is visually distinct from a
+   private invitation to accept an offer or take over a contract.
+5. **Nobody is named who has not been authenticated.** In demo mode the three
    actors are people — María González, Luciano Méndez and the fictional
    developer Vista Norte. In live mode a counterparty is a shortened address in
    Source Code Pro, never an invented name. `PersonName` decides; a raw
    `mock_buyer_a` must never reach the screen.
-5. **Reference buildings are labelled as references.** A green tick means a
-   listing was checked against its public source — never that a position is
-   settled on chain, and never a legal warranty.
 6. **No crypto jargon.** Not "wallet signature", "blockchain", "NFT", "UTxO".
    Say what happens: "firmá el ingreso", "comprobante", "certificado digital".
    Enforced for the primary copy by `i18n.test.ts`.
@@ -112,53 +127,42 @@ the bottom action bar depends on.
    developer's approval is administrative; the three signatures are
    cryptographic; the confirmation is on chain. `src/lib/journey.ts` keeps them
    as separate steps and the screens never merge them.
-8. **Simulated data is unmistakable.** Demo mode shows a persistent amber strip
-   naming the current person, and the footer states the amounts are test tUSD.
+8. **Simulated data is unmistakable.** The environment chip appears in the top
+   bar and in the side menu on every screen, demo mode carries an amber
+   identity strip, and the footer states the amounts are test tUSD. A receipt
+   links to the public Preprod explorer **only** in live mode and **only** for a
+   64-character hash the SDK returned (`src/lib/explorer.ts`); a demo receipt
+   says so instead of linking nowhere.
 9. **Only terms the contract models.** Contract v2.1 has fixed instalments — no
-   CAC indexation, no variable top-ups (`docs/DECISIONS.md` D09). A reference
-   listing must not imply otherwise; `propertyLook.test.ts` guards this.
-10. **No private link without its purpose.** `CopyLink` takes the explanation
-    and the next step, and confirms the copy visibly.
-11. **The landing explains before it shows.** Problem, then mechanism, then the
-    settlement drawing, then what this is not. A photograph of a building is
-    never the first thing on the page — leading with one makes the product read
-    as a listings portal, which is the one thing it is not.
+   CAC indexation, no variable top-ups (`docs/DECISIONS.md` D09).
 
-## Photographs
+## Data loading
 
-Contemporary architecture, daylight, balconies and greenery. Consistent
-proportion: the card photograph is a `208px` band (`240px` from `900px` up),
-`object-fit: cover`.
+`src/app/WorkspaceContext.tsx` loads positions, offers and transfer requests
+**once per account** and shares them. Before this, the navigation, the dashboard
+and every list screen called the same three methods independently, so changing
+section re-fetched everything and left a spinner on screen each time — the main
+cause of the sluggishness reported in testing. A completed operation calls
+`reload()`, which refreshes every screen that shows it.
 
-Two files are in rotation, both bright:
+Freshness is keyed on `session.userId` and derived, not flagged: for one render
+a flag set inside an effect still shows the previous account's data under the
+new account's name, which is what made profile switching look inconsistent.
 
-| File | Used by |
-|---|---|
-| `public/images/belgrano-gardens.jpg` | Rojas 1798, Rivera 2900, fallback |
-| `public/images/recoleta-balconies.jpg` | Besares 2300, Fragata Sarmiento 62 |
+## Open with Luis — contract gaps found while building this
 
-`public/images/palermo-residence.jpg` is **out of rotation**: it is a dusk shot
-— dark facade, blue-hour sky, portrait crop — which is the opposite of the
-direction above. `propertyLook.test.ts` asserts no profile references it.
+Neither is worked around by inventing an endpoint; both are listed so they can
+be agreed before the SDK lands.
 
-**Two photographs are needed** so the four reference buildings stop sharing
-images. Drop them in `public/images/` and point the matching profile in
-`src/lib/properties.ts` at them:
-
-- `rojas-villa-crespo.jpg`
-- `caballito-sarmiento.jpg`
-
-Each: landscape, at least `1600×1067`, daylight, a modern residential facade
-with balconies, no sepia or heavy filter, no readable brand or person.
-
-## Components
-
-Shared primitives are in [`src/components/ui.tsx`](src/components/ui.tsx):
-`Page`, `Card`, `Fold`, `Badge`, `Money`, `PersonName`, `Rows`/`Row`,
-`Progress`, `Banner`, `Notice`, `ErrorNote`, `Empty`, `Loading`, `CopyLink`,
-`VerifiedMark`, `Faq`, `ActionBar`. The landing's two drawings live in
-[`src/components/diagrams.tsx`](src/components/diagrams.tsx). Icons are inline SVG in
-[`src/components/icons.tsx`](src/components/icons.tsx) — one stroke weight, one
-24-unit grid, `currentColor`, no icon font to load. `PropertyCard` composes
-these into the position card. Build a screen from these rather than adding
-one-off markup.
+1. **No field for the developer's own listing URL.** `OfferTerms` carries only
+   `propertyReference` (free text). The offer form appends an https URL to that
+   reference and `propertyView` reads it back out. An optional `propertyUrl` on
+   `OfferTerms` would replace this; until then the encoding is interim and
+   marked as such in both files.
+2. **`getPositions` lists only the holder's positions** — the integration
+   contract states this explicitly. A developer's portfolio of active contracts
+   and collections therefore cannot be read from it. The workspace works around
+   it *within the contract*: the account's own offers carry `positionId`, and
+   `getPosition` is permitted for the issuer, so issued contracts are fetched
+   one by one. That is correct but O(offers); a `getIssuedPositions` or a filter
+   argument would be the real fix.

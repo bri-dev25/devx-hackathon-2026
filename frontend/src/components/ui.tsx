@@ -250,6 +250,7 @@ export function Progress({ paid, total, tone = "good" }: { paid: Amount; total: 
 export function CopyLink({ url, body, next }: { url: string; body?: string; next?: string }) {
   const { t } = useI18n();
   const [copied, setCopied] = useState(false);
+  const [failed, setFailed] = useState(false);
   const href = absoluteUrl(url);
   return (
     <div className="share">
@@ -261,10 +262,17 @@ export function CopyLink({ url, body, next }: { url: string; body?: string; next
           className={copied ? "button good" : "button primary"}
           data-testid="copy-link"
           onClick={() => {
-            void navigator.clipboard.writeText(href).then(() => {
-              setCopied(true);
-              window.setTimeout(() => setCopied(false), 2000);
-            });
+            // The clipboard API is refused outright in some browsers and in
+            // any non-secure context. Saying nothing made the button look
+            // broken, so a refusal says to copy the text by hand instead.
+            setFailed(false);
+            void (navigator.clipboard?.writeText(href) ?? Promise.reject(new Error("no clipboard"))).then(
+              () => {
+                setCopied(true);
+                window.setTimeout(() => setCopied(false), 2000);
+              },
+              () => setFailed(true),
+            );
           }}
         >
           <Icon name={copied ? "check" : "copy"} size={18} />
@@ -274,6 +282,11 @@ export function CopyLink({ url, body, next }: { url: string; body?: string; next
       {copied ? (
         <p className="share-feedback" role="status">
           {t("share.copied")}
+        </p>
+      ) : null}
+      {failed ? (
+        <p className="form-error" role="status">
+          {t("share.copyFailed")}
         </p>
       ) : null}
       {next ? <p className="share-next">{next}</p> : null}

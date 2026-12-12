@@ -1,83 +1,61 @@
-import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
-import type { TransferRequest } from "../../../sdk/types";
-
 import { useApp } from "../app/AppContext";
+import { useWorkspace } from "../app/WorkspaceContext";
 import { Icon } from "../components/icons";
 import { useBusy } from "../components/useBusy";
 import { useI18n } from "../i18n/LanguageProvider";
-import { Badge, Empty, ErrorNote, Loading, Money, Notice, Page, PersonName } from "../components/ui";
-import { partyName } from "../lib/people";
-import { propertyProfile } from "../lib/properties";
+import { Badge, Empty, ErrorNote, Loading, Money, Page, PersonName } from "../components/ui";
+import { Callout, SectionHead } from "../components/workspace";
+import { propertyView } from "../lib/property";
 import { transferStatus } from "../lib/status";
 
 /**
- * Transfer requests this account takes part in.
+ * Cesiones: every transfer this account takes part in.
  *
- * For a developer this is a work queue, so it is laid out as the reference
- * design has it: rows separated by hairlines rather than a stack of white
- * cards, each row carrying the building, what the fee is worth, who is selling
- * to whom, and the two buttons.
- *
- * Approving is an administrative step, not the final authorisation — the two
- * are labelled separately here and in the detail, because conflating them
- * would suggest a transfer has settled when it has not.
+ * For a developer it is a work queue, so each request is a row carrying the
+ * contract, the fee, the two parties and the figures each of them ends up
+ * with. Approving is an administrative authorisation and is labelled as such —
+ * the transfer only settles once all three signatures are in and the
+ * transaction is confirmed, which the detail screen tracks.
  */
 export function TransfersScreen() {
-  const { sdk, session, demo } = useApp();
+  const { sdk } = useApp();
+  const { transfers, loading, error: loadError, reload, capabilities } = useWorkspace();
   const { t } = useI18n();
   const { pending, error, run } = useBusy();
-  const [requests, setRequests] = useState<TransferRequest[] | null>(null);
-  const [loadError, setLoadError] = useState<unknown>(null);
 
-  const load = useCallback(async () => {
-    setRequests(await sdk.getTransferRequests());
-  }, [sdk]);
+  const canApproveAny = transfers.some((request) => request.allowedActions.includes("APPROVE"));
 
-  useEffect(() => {
-    let cancelled = false;
-    load().catch((caught) => {
-      if (!cancelled) setLoadError(caught);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [load, session?.userId]);
-
-  // Shown to whoever actually has something to approve.
-  const canApproveAny = requests?.some((request) => request.allowedActions.includes("APPROVE")) ?? false;
-
-  const who = session && demo ? partyName(session.address) : null;
-  const eyebrow = who?.kind === "person" && canApproveAny ? `${t("role.developer")} · ${who.text}` : undefined;
+  if (loading) return <Loading label={t("loading.transfers")} />;
 
   return (
-    <Page title={t("transfers.title")} eyebrow={eyebrow}>
-      {canApproveAny ? <Notice title={t("transfers.gateTitle")}>{t("transfers.gateBody")}</Notice> : null}
+    <Page title={t("transfers.title")} lede={t("transfers.lede")}>
+      {canApproveAny ? (
+        <Callout>
+          <strong>{t("transfers.gateTitle")}</strong> {t("transfers.gateBody")}
+        </Callout>
+      ) : null}
 
       <ErrorNote error={loadError} />
       <ErrorNote error={error} />
-      {requests === null && !loadError ? <Loading /> : null}
-      {requests && requests.length === 0 ? (
-        <Empty title={t("transfers.emptyTitle")} body={t("transfers.emptyBody")} />
-      ) : null}
+
+      {transfers.length === 0 ? <Empty title={t("transfers.emptyTitle")} body={t("transfers.emptyBody")} /> : null}
 
       <section className="request-list">
-        {requests?.map((request) => {
+        {transfers.map((request) => {
           const status = transferStatus(request.status);
-          const profile = propertyProfile(request.propertyReference);
+          const property = propertyView(request.propertyReference);
           const remaining = request.quote.remainingInstallments.length;
           return (
-            <article className="request" key={request.id}>
+            <article className="request card" key={request.id}>
               <div className="request-head">
                 <div>
-                  <h2>{profile.name}</h2>
+                  <h2>{property.name}</h2>
                   <div className="request-tags">
                     <Badge label={t(status.key)} tone={status.tone} />
                     <span className="muted">
-                      {remaining === 1
-                        ? t("transfers.remainingOne")
-                        : t("transfers.remaining", { count: remaining })}
+                      {remaining === 1 ? t("transfers.remainingOne") : t("transfers.remaining", { count: remaining })}
                     </span>
                   </div>
                 </div>
@@ -117,6 +95,9 @@ export function TransfersScreen() {
               </dl>
 
               <div className="request-actions">
+                <Link className="button quiet" to={`/transfers/${request.id}`}>
+                  {t("transfers.open")}
+                </Link>
                 {request.allowedActions.includes("REJECT") ? (
                   <button
                     type="button"
@@ -125,7 +106,7 @@ export function TransfersScreen() {
                     onClick={() =>
                       void run(async () => {
                         await sdk.rejectTransfer(request.id);
-                        await load();
+                        await reload();
                       })
                     }
                   >
@@ -140,7 +121,7 @@ export function TransfersScreen() {
                     onClick={() =>
                       void run(async () => {
                         await sdk.approveTransfer(request.id);
-                        await load();
+                        await reload();
                       })
                     }
                   >
@@ -148,14 +129,19 @@ export function TransfersScreen() {
                     {t("transfers.approve")}
                   </button>
                 ) : null}
-                <Link className="button quiet" to={`/transfers/${request.id}`}>
-                  {t("transfers.open")}
-                </Link>
               </div>
             </article>
           );
         })}
       </section>
+
+      {/* Only a holder can start one, so only a holder is told how. */}
+      {capabilities.holdsPositions ? (
+        <section className="stack">
+          <SectionHead title={t("transfers.newTitle")} />
+          <p className="muted">{t("transfers.newBody")}</p>
+        </section>
+      ) : null}
     </Page>
   );
 }

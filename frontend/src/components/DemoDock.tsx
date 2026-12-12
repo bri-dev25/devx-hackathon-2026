@@ -12,50 +12,55 @@ const FAULTS: { id: DemoFault; label: MessageKey }[] = [
   { id: "SUBMISSION_UNKNOWN", label: "demo.fault.SUBMISSION_UNKNOWN" },
 ];
 
-const SHORT: Record<ActorId, MessageKey> = {
-  mock_developer: "actor.mock_developer.short",
-  mock_buyer_a: "actor.mock_buyer_a.short",
-  mock_buyer_b: "actor.mock_buyer_b.short",
-};
-
+/**
+ * The demo identity switcher: one slim row under the top bar.
+ *
+ * A select rather than three buttons, because switching identity reloads the
+ * whole workspace — a control that looks like a setting sets the expectation
+ * better than one that looks like a tab. Disabled while the switch is in
+ * flight, which is what stopped the half-switched states.
+ */
 export function DemoStrip() {
-  const { demo } = useApp();
+  const { demo, authError } = useApp();
   const { t } = useI18n();
   if (!demo) return null;
   return (
-    <section className="demo-strip" data-testid="demo-banner" aria-label={t("demo.full")}>
-      <div className="chrome-inner demo-strip-inner">
-      <span className="sr-only">{t("demo.full")}</span>
-      <span className="demo-kicker">{t("demo.short")}</span>
-      <div className="role-row" role="radiogroup" aria-label={t("demo.identity")}>
-        {DEMO_ACTOR_LIST.map((actor) => (
-          <button
-            key={actor.id}
-            type="button"
-            role="radio"
-            className="role"
-            aria-checked={actor.id === demo.actorId}
-            data-testid={`actor-${actor.id}`}
-            disabled={demo.busy}
-            onClick={() => void demo.switchActor(actor.id)}
-          >
-            {t(SHORT[actor.id])}
-          </button>
-        ))}
-      </div>
-      </div>
-    </section>
+    <div className="demo-strip" data-testid="demo-banner">
+      <label className="demo-switch">
+        <span>{t("demo.identity")}</span>
+        <select
+          value={demo.actorId}
+          disabled={demo.busy}
+          data-testid="actor-select"
+          onChange={(event) => void demo.switchActor(event.target.value as ActorId)}
+        >
+          {DEMO_ACTOR_LIST.map((actor) => (
+            <option key={actor.id} value={actor.id}>
+              {actor.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {demo.busy ? (
+        <span className="demo-note" role="status">
+          {t("demo.switching")}
+        </span>
+      ) : (
+        <span className="demo-note">{t("demo.full")}</span>
+      )}
+      {authError ? <span className="demo-note is-bad">{t("auth.demoSwitch")}</span> : null}
+    </div>
   );
 }
 
+/** Fault injection and reset. Lives on the account screen, out of the way. */
 export function DemoTools() {
-  const { demo, authError } = useApp();
+  const { demo } = useApp();
   const { t } = useI18n();
   if (!demo) return null;
   return (
     <section className="demo-tools">
       <p className="muted">{t("demo.hint")}</p>
-      {authError ? <p className="form-error">{authError}</p> : null}
       <details>
         <summary>{t("demo.tools")}</summary>
         <div className="faults">

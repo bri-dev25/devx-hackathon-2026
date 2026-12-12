@@ -22,14 +22,21 @@ export type IconName =
   | "copy"
   | "pay"
   | "clock"
-  | "share";
+  | "share"
+  | "home"
+  | "user"
+  | "external"
+  | "bell"
+  | "logout";
 
 const PATHS: Record<IconName, ReactElement> = {
+  /* A block of flats, not a house: it has to read differently from `home`,
+     which is the dashboard. */
   building: (
     <>
-      <path d="M4 20V9.4L12 5l8 4.4V20" />
-      <path d="M9 20v-5.2h6V20" />
-      <path d="M3 20h18" />
+      <rect x="5" y="3.2" width="14" height="17.6" rx="2" />
+      <path d="M9 7.4h1.2M13.8 7.4H15M9 11h1.2M13.8 11H15M9 14.6h1.2M13.8 14.6H15" />
+      <path d="M10.2 20.8v-2.6h3.6v2.6" />
     </>
   ),
   shield: (
@@ -101,6 +108,37 @@ const PATHS: Record<IconName, ReactElement> = {
       <path d="M12 15.4V4.3" />
       <path d="m8.3 7.8 3.7-3.5 3.7 3.5" />
       <path d="M5.5 13.4V18a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-4.6" />
+    </>
+  ),
+  home: (
+    <>
+      <path d="M3.5 10.4 12 3.8l8.5 6.6V20h-5.6v-6.4H9.1V20H3.5Z" />
+    </>
+  ),
+  user: (
+    <>
+      <circle cx="12" cy="8.2" r="3.9" />
+      <path d="M4.4 20.4v-1.8a7.6 7.6 0 0 1 15.2 0v1.8" />
+    </>
+  ),
+  external: (
+    <>
+      <path d="M13.6 4.4H19v5.4" />
+      <path d="M18.6 4.8 11 12.4" />
+      <path d="M18 14.4V18a2 2 0 0 1-2 2H6.4a2 2 0 0 1-2-2V8.4a2 2 0 0 1 2-2H10" />
+    </>
+  ),
+  bell: (
+    <>
+      <path d="M6.6 10.4a5.4 5.4 0 0 1 10.8 0c0 3.3.8 4.8 1.6 5.8H5c.8-1 1.6-2.5 1.6-5.8Z" />
+      <path d="M10.2 19.2a2 2 0 0 0 3.6 0" />
+    </>
+  ),
+  logout: (
+    <>
+      <path d="M14.6 7.4V5.6a1.8 1.8 0 0 0-1.8-1.8H6.2a1.8 1.8 0 0 0-1.8 1.8v12.8a1.8 1.8 0 0 0 1.8 1.8h6.6a1.8 1.8 0 0 0 1.8-1.8v-1.8" />
+      <path d="M9.6 12h10" />
+      <path d="m16.6 8.8 3.2 3.2-3.2 3.2" />
     </>
   ),
 };

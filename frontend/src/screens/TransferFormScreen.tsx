@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import type { Position, TransferQuote } from "../../../sdk/types";
 
 import { useApp } from "../app/AppContext";
+import { useWorkspace } from "../app/WorkspaceContext";
 import { useI18n } from "../i18n/LanguageProvider";
 import { useBusy } from "../components/useBusy";
 import { Card, CopyLink, ErrorNote, Loading, Money, Page, Row, Rows } from "../components/ui";
@@ -13,6 +14,7 @@ export function TransferFormScreen() {
   const { positionId = "" } = useParams();
   const navigate = useNavigate();
   const { sdk, mode } = useApp();
+  const { reload } = useWorkspace();
   const { t } = useI18n();
   const { pending, error, run } = useBusy();
   const [position, setPosition] = useState<Position | null>(null);
@@ -148,6 +150,7 @@ export function TransferFormScreen() {
                   transferPrice: amount,
                 });
                 setCreatedUrl(created.shareUrl);
+                await reload();
                 setCreatedId(created.id);
               })
             }

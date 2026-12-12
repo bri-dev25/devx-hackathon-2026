@@ -12,7 +12,7 @@ describe("primary copy", () => {
     expect(formatMessage(MESSAGES.es["pill.installments"], { paid: 12, total: 30 })).toBe("12 de 30 cuotas");
     expect(formatMessage(MESSAGES.en["pill.installments"], { paid: 12, total: 30 })).toBe("12 of 30 installments");
     expect(formatMessage(MESSAGES.pt["pill.installments"], { paid: 12, total: 30 })).toBe("12 de 30 parcelas");
-    expect(formatMessage(MESSAGES.en["plan.listing"], {})).toBe("View real RE/MAX listing ↗");
+    expect(formatMessage(MESSAGES.en["plan.listing"], {})).toBe("View the developer's own listing ↗");
   });
 
   it("keeps the home and position headlines free of crypto jargon", () => {
@@ -34,25 +34,25 @@ describe("design tokens", () => {
   it("declares the documented palette as tokens", () => {
     const root = css().slice(css().indexOf(":root {"), css().indexOf("}", css().indexOf(":root {")));
     for (const hex of [
-      "#F8FAFC", // background
-      "#EDF1FC", // ice blue
-      "#DCEEFF", // light blue
-      "#2775CA", // primary
+      "#F5F7FB", // page background
+      "#EAF0FF", // pale blue
       "#FFFFFF", // surface
-      "#1C132C", // ink
-      "#64748B", // muted
-      "#E2E8F0", // border
-      "#0E9F6E", // success
-      "#B91C1C", // error
+      "#245BDC", // primary
+      "#152D58", // institutional navy
+      "#17243B", // ink
+      "#62718A", // muted
+      "#E3E9F1", // border
+      "#167852", // success
+      "#B4231F", // error
     ]) {
       expect(root).toContain(hex);
     }
   });
 
-  it("keeps Poppins everywhere and Source Code Pro for identifiers only", () => {
-    expect(css()).toContain("Poppins");
+  it("uses Plus Jakarta Sans everywhere and Source Code Pro for identifiers only", () => {
+    expect(css()).toContain("Plus Jakarta Sans");
     expect(css()).toContain("Source Code Pro");
-    expect(css()).not.toMatch(/Georgia|Fraunces|Newsreader|Palatino|Iowan/);
+    expect(css()).not.toMatch(/Poppins|Georgia|Fraunces|Newsreader|Palatino|Iowan/);
   });
 
   it("uses flat surfaces, not gradients", () => {
@@ -66,11 +66,19 @@ describe("design tokens", () => {
   });
 
   it("keeps corner radii on the documented scale", () => {
-    // 4 / 8 / 12 / 16 / pill, as the reference screens use them.
+    // 4 / 8 / 12 / 20 / pill, as the reference screens use them.
     const root = css().slice(css().indexOf(":root {"), css().indexOf("}", css().indexOf(":root {")));
     expect(root).toContain("--radius-xs: 4px");
     expect(root).toContain("--radius-sm: 8px");
     expect(root).toContain("--radius: 12px");
-    expect(root).toContain("--radius-lg: 16px");
+    expect(root).toContain("--radius-lg: 20px");
+  });
+
+  it("carries no photographs or decorative imagery into the app", () => {
+    // The only property data the integration contract provides is the
+    // developer's own reference text, so no app screen may render a stock
+    // building shot. The one remaining image is the public landing's preview.
+    const screens = readFileSync(path.join(process.cwd(), "src/components/ContractCard.tsx"), "utf8");
+    expect(screens).not.toMatch(/<img|background-image|\/images\//);
   });
 });

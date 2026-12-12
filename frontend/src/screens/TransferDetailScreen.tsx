@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import type { Position, TransactionSession, TransferRequest } from "../../../sdk/types";
 
 import { useApp } from "../app/AppContext";
+import { useWorkspace } from "../app/WorkspaceContext";
 import { useI18n } from "../i18n/LanguageProvider";
 import { Icon } from "../components/icons";
 import { SigningPanel } from "../components/SigningPanel";
@@ -21,6 +22,7 @@ import {
   PersonName,
 } from "../components/ui";
 import { formatIsoDate } from "../lib/dates";
+import { sumAmounts } from "../lib/money";
 import {
   pendingSignatures,
   transferJourney,
@@ -28,7 +30,8 @@ import {
   type JourneyStep,
 } from "../lib/journey";
 import { partyName } from "../lib/people";
-import { propertyProfile } from "../lib/properties";
+import { OriginalListing } from "../components/workspace";
+import { propertyView } from "../lib/property";
 import { isTerminalTransaction, transferStatus } from "../lib/status";
 import type { MessageKey } from "../i18n/messages";
 
@@ -60,6 +63,7 @@ const STEP_BODY: Record<JourneyStep["id"], MessageKey> = {
 export function TransferDetailScreen() {
   const { requestId = "" } = useParams();
   const { sdk, ensureAccount, session: auth } = useApp();
+  const { reload } = useWorkspace();
   const { t, locale } = useI18n();
   const { pending, error, run } = useBusy();
   const [request, setRequest] = useState<TransferRequest | null>(null);
@@ -101,7 +105,7 @@ export function TransferDetailScreen() {
   const status = transferStatus(request.status);
   const quote = request.quote;
   const asset = quote.asset;
-  const profile = propertyProfile(request.propertyReference);
+  const property = propertyView(request.propertyReference);
   const journey = transferJourney(request, tx, auth?.address ?? null);
   const remaining = quote.remainingInstallments.length;
 
@@ -128,7 +132,8 @@ export function TransferDetailScreen() {
     >
       <div className="detail-chips">
         <Badge label={t(status.key)} tone={status.tone} />
-        <span>{profile.name}</span>
+        <span>{property.name}</span>
+        <OriginalListing url={property.originalUrl} />
       </div>
 
       {/* Where the operation is, and who it waits for. */}
@@ -240,7 +245,18 @@ export function TransferDetailScreen() {
               <Money amount={quote.outstandingAmount} asset={asset} />
             </dd>
           </div>
+          <div>
+            {/* What taking the contract over costs end to end: what the new
+                buyer pays now plus the instalments they take on. Both figures
+                come from the quote; the sum is arithmetic, and the caption
+                says it leaves network fees out. */}
+            <dt>{t("dvp.totalLabel")}</dt>
+            <dd>
+              <Money amount={sumAmounts([quote.buyerPayment, quote.outstandingAmount])} asset={asset} />
+            </dd>
+          </div>
         </dl>
+        <p className="legal-note">{t("dvp.totalNote")}</p>
         <p className="legal-note">{t("dvp.source")}</p>
       </section>
 
@@ -314,7 +330,10 @@ export function TransferDetailScreen() {
           session={tx}
           onSession={(next) => {
             setTx(next);
-            if (isTerminalTransaction(next.status)) void load().catch((caught) => setLoadError(caught));
+            if (isTerminalTransaction(next.status)) {
+              void load().catch((caught) => setLoadError(caught));
+              void reload();
+            }
           }}
         />
       ) : null}
@@ -326,7 +345,7 @@ export function TransferDetailScreen() {
               type="button"
               className="link-button danger"
               disabled={pending}
-              onClick={() => void run(async () => setRequest(await sdk.rejectTransfer(request.id)))}
+              onClick={() => void run(async () => { setRequest(await sdk.rejectTransfer(request.id)); await reload(); })}
             >
               {t("transfers.reject")}
             </button>
@@ -336,7 +355,7 @@ export function TransferDetailScreen() {
               type="button"
               className="link-button"
               disabled={pending}
-              onClick={() => void run(async () => setRequest(await sdk.cancelTransfer(request.id)))}
+              onClick={() => void run(async () => { setRequest(await sdk.cancelTransfer(request.id)); await reload(); })}
             >
               {t("transfer.cancel")}
             </button>
@@ -347,8 +366,8 @@ export function TransferDetailScreen() {
       <PrimaryAction
         request={request}
         pending={pending}
-        onAccept={() => void run(async () => setRequest(await sdk.acceptTransfer(request.id)))}
-        onApprove={() => void run(async () => setRequest(await sdk.approveTransfer(request.id)))}
+        onAccept={() => void run(async () => { setRequest(await sdk.acceptTransfer(request.id)); await reload(); })}
+        onApprove={() => void run(async () => { setRequest(await sdk.approveTransfer(request.id)); await reload(); })}
         onStart={() =>
           void run(async () => {
             const walletContext = await ensureAccount();

@@ -18,24 +18,18 @@ const TITLE: Record<TourStepId, MessageKey> = {
   SETTLE: "tour.SETTLE.title",
 };
 
-const BODY: Record<TourStepId, MessageKey> = {
-  PAY: "tour.PAY.body",
-  REQUEST: "tour.REQUEST.body",
-  ACCEPT: "tour.ACCEPT.body",
-  APPROVE: "tour.APPROVE.body",
-  SETTLE: "tour.SETTLE.body",
-};
-
 /**
- * The guided run, shown above every screen in demo mode.
+ * The guided run, on Inicio only.
  *
- * It answers the question a visitor actually has — "what do I do now?" — with
- * one task, the person it belongs to, and a button that switches to that
- * person and lands on the right screen. Progress is read from the SDK, so a
- * step ticks itself off whether the visitor follows the tour or wanders.
+ * It used to sit above every screen as a full-width navy panel, which is what
+ * user testing called invasive: it pushed the actual content down on every
+ * route and competed with the figures. Now it is one line on the dashboard —
+ * what to do next, as whom, and a button that gets you there — and it can be
+ * dismissed for good. Progress still comes from the SDK, so a step ticks off
+ * whether the visitor follows the suggestion or not.
  */
 export function DemoTour() {
-  const { sdk, demo, session } = useApp();
+  const { sdk, demo } = useApp();
   const { t } = useI18n();
   const navigate = useNavigate();
   const [tour, setTour] = useState<Tour | null>(null);
@@ -47,8 +41,6 @@ export function DemoTour() {
     setTour(demoTour(positions, transfers));
   }, [sdk]);
 
-  // Re-read on every store change, so finishing a step on the screen below
-  // updates the panel without a reload.
   useEffect(() => {
     if (!demo) return;
     const run = () => {
@@ -56,7 +48,7 @@ export function DemoTour() {
     };
     run();
     return demo.subscribe(run);
-  }, [demo, refresh, session?.userId]);
+  }, [demo, refresh]);
 
   function remember(next: boolean) {
     setHidden(next);
@@ -64,7 +56,7 @@ export function DemoTour() {
       if (next) localStorage.setItem(HIDDEN_KEY, "1");
       else localStorage.removeItem(HIDDEN_KEY);
     } catch {
-      /* blocked storage: the panel still works for this visit */
+      /* blocked storage: the strip still works for this visit */
     }
   }
 
@@ -72,85 +64,68 @@ export function DemoTour() {
 
   if (hidden) {
     return (
-      <div className="tour-collapsed">
-        <button type="button" className="button quiet" onClick={() => remember(false)}>
-          <Icon name="shield" size={17} />
-          {t("tour.show")}
+      <button type="button" className="button quiet tour-reopen" onClick={() => remember(false)}>
+        <Icon name="bell" size={16} />
+        {t("tour.show")}
+      </button>
+    );
+  }
+
+  const { current, doneCount, total } = tour;
+  const actor = current ? DEMO_ACTOR_LIST.find((item) => item.id === current.actor) : undefined;
+  const busy = moving || demo.busy;
+
+  if (!current) {
+    return (
+      <div className="compact-tour" data-testid="demo-tour">
+        <span className="iconbox" data-tone="good">
+          <Icon name="checkCircle" size={19} />
+        </span>
+        <div className="compact-tour-text">
+          <strong>{t("tour.doneTitle")}</strong>
+          <span>{t("tour.doneBody")}</span>
+        </div>
+        <button type="button" className="button" onClick={() => void demo.reset()}>
+          {t("tour.restart")}
         </button>
       </div>
     );
   }
 
-  const { current, doneCount, total, steps } = tour;
-  const actor = current ? DEMO_ACTOR_LIST.find((item) => item.id === current.actor) : undefined;
-  const needsSwitch = Boolean(current && demo.actorId !== current.actor);
-  const busy = moving || demo.busy;
-
   return (
-    <section className="tour" aria-label={t("tour.title")} data-testid="demo-tour">
-      <header className="tour-head">
-        <p className="tour-kicker">
-          <Icon name="shield" size={16} />
-          {t("tour.title")}
-        </p>
-        <div className="tour-progress">
-          <span>{t("tour.step", { n: Math.min(doneCount + 1, total), total })}</span>
-          <span className="tour-dots" aria-hidden="true">
-            {steps.map((step) => (
-              <i key={step.id} data-done={step.done} data-current={step.id === current?.id} />
-            ))}
-          </span>
-        </div>
-      </header>
-
-      {current ? (
-        <div className="tour-body">
-          <h2>{t(TITLE[current.id])}</h2>
-          <p>{t(BODY[current.id])}</p>
-          {needsSwitch && actor ? (
-            <p className="tour-as">
-              <Icon name="swap" size={15} />
-              {t("tour.as", { name: actor.label })}
-            </p>
-          ) : null}
-          <button
-            type="button"
-            className="button primary block"
-            data-testid="tour-go"
-            disabled={busy}
-            onClick={() => {
-              setMoving(true);
-              void (async () => {
-                try {
-                  if (demo.actorId !== current.actor) await demo.switchActor(current.actor);
-                  navigate(current.route);
-                } finally {
-                  setMoving(false);
-                }
-              })();
-            }}
-          >
-            {busy ? t("tour.switching") : t("tour.go")}
-            {busy ? null : <Icon name="arrowRight" size={18} />}
-          </button>
-        </div>
-      ) : (
-        <div className="tour-body">
-          <h2 className="tour-complete">
-            <Icon name="checkCircle" size={20} />
-            {t("tour.doneTitle")}
-          </h2>
-          <p>{t("tour.doneBody")}</p>
-          <button type="button" className="button block" onClick={() => void demo.reset()}>
-            {t("tour.restart")}
-          </button>
-        </div>
-      )}
-
-      <button type="button" className="tour-hide" onClick={() => remember(true)}>
+    <div className="compact-tour" data-testid="demo-tour">
+      <span className="iconbox">
+        <Icon name="bell" size={19} />
+      </span>
+      <div className="compact-tour-text">
+        <strong>
+          {t("tour.step", { n: Math.min(doneCount + 1, total), total })} · {t(TITLE[current.id])}
+        </strong>
+        <span>{actor ? t("tour.as", { name: actor.label }) : ""}</span>
+      </div>
+      <button
+        type="button"
+        className="button primary"
+        data-testid="tour-go"
+        disabled={busy}
+        onClick={() => {
+          setMoving(true);
+          void (async () => {
+            try {
+              if (demo.actorId !== current.actor) await demo.switchActor(current.actor);
+              navigate(current.route);
+            } finally {
+              setMoving(false);
+            }
+          })();
+        }}
+      >
+        {busy ? t("tour.switching") : t("tour.go")}
+      </button>
+      <button type="button" className="link-button" onClick={() => remember(true)}>
         {t("tour.hide")}
       </button>
-    </section>
+    </div>
   );
 }
 

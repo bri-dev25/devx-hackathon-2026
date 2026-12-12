@@ -3,10 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import type { TransactionSession } from "../../../sdk/types";
 
 import { useApp } from "../app/AppContext";
+import { Icon } from "./icons";
+import { explorerTxUrl } from "../lib/explorer";
 import { useI18n } from "../i18n/LanguageProvider";
 import { formatTimestamp } from "../lib/dates";
 import { isTerminalTransaction, signatureRole, transactionStatus } from "../lib/status";
-import { AddressValue, Ada, Badge, Banner, Card, ErrorNote, Fingerprint, Money, Row, Rows } from "./ui";
+import { Ada, Badge, Banner, Card, ErrorNote, Fingerprint, Money, PersonName, Row, Rows } from "./ui";
 import { useBusy } from "./useBusy";
 
 export function SigningPanel({
@@ -16,7 +18,7 @@ export function SigningPanel({
   session: TransactionSession;
   onSession: (session: TransactionSession) => void;
 }) {
-  const { sdk, signTx, session: auth } = useApp();
+  const { sdk, signTx, session: auth, mode } = useApp();
   const { t } = useI18n();
   const { pending, error, run } = useBusy();
   const [local, setLocal] = useState(session);
@@ -91,7 +93,7 @@ export function SigningPanel({
           <small>{t("sign.collateralNote", { amount: local.costs.collateralLovelace })}</small>
         </Row>
         <Row label={t("sign.feePayer")}>
-          <AddressValue value={local.feePayerAddress} />
+          <PersonName address={local.feePayerAddress} />
         </Row>
       </Rows>
       <h3>{t("sign.signatures")}</h3>
@@ -100,7 +102,7 @@ export function SigningPanel({
           <li key={item.paymentKeyHash}>
             <Badge label={item.signed ? t("sign.signed") : t("sign.pending")} tone={item.signed ? "good" : "warn"} />
             <span>{t(signatureRole(item.role))}</span>
-            <AddressValue value={item.address} />
+            <PersonName address={item.address} />
           </li>
         ))}
       </ul>
@@ -129,7 +131,21 @@ export function SigningPanel({
       )}
       {local.txHash ? (
         <p className="muted">
-          {t("sign.tx")}: <Fingerprint value={local.txHash} />
+          {t("sign.tx")}: <Fingerprint value={local.txHash} />{" "}
+          {explorerTxUrl(local.txHash, mode) ? (
+            <a
+              className="proof-link"
+              href={explorerTxUrl(local.txHash, mode) ?? undefined}
+              target="_blank"
+              rel="noreferrer noopener"
+              data-testid="explorer-link"
+            >
+              <Icon name="external" size={14} />
+              {t("sign.explorer")}
+            </a>
+          ) : (
+            <span className="origin-missing">{t("sign.explorerDemo")}</span>
+          )}
         </p>
       ) : null}
     </Card>
@@ -151,10 +167,10 @@ function Review({ review }: { review: TransactionSession["review"] }) {
           <Fingerprint value={review.agreementHash} />
         </Row>
         <Row label={t("detail.developer")}>
-          <AddressValue value={review.developerAddress} />
+          <PersonName address={review.developerAddress} />
         </Row>
         <Row label={t("offer.buyer")}>
-          <AddressValue value={review.buyerAddress} />
+          <PersonName address={review.buyerAddress} />
         </Row>
       </Rows>
     );
@@ -170,7 +186,7 @@ function Review({ review }: { review: TransactionSession["review"] }) {
           <Money amount={payment.amount} asset={payment.asset} />
         </Row>
         <Row label={t("detail.recipient")}>
-          <AddressValue value={payment.recipientAddress} />
+          <PersonName address={payment.recipientAddress} />
         </Row>
         <Row label={t("detail.before")}>
           <Money amount={payment.outstandingBefore} asset={payment.asset} />
@@ -200,13 +216,13 @@ function Review({ review }: { review: TransactionSession["review"] }) {
         <Money amount={quote.outstandingAmount} asset={quote.asset} />
       </Row>
       <Row label={t("transfer.seller")}>
-        <AddressValue value={review.sellerAddress} />
+        <PersonName address={review.sellerAddress} />
       </Row>
       <Row label={t("transfer.newBuyer")}>
-        <AddressValue value={review.newBuyerAddress} />
+        <PersonName address={review.newBuyerAddress} />
       </Row>
       <Row label={t("detail.developer")}>
-        <AddressValue value={review.developerAddress} />
+        <PersonName address={review.developerAddress} />
       </Row>
     </Rows>
   );

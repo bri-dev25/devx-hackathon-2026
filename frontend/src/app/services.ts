@@ -24,10 +24,13 @@ export type AppServices = {
 export function createServices(mode: AppMode): AppServices {
   if (mode === "demo") {
     const store = getSharedDemoStore();
-    const wallet = new MockWalletAdapter(store, { latencyMs: 160 });
+    // Just enough delay to show a pending state, not enough to make a section
+    // change feel slow. 160/280ms was the main cause of the sluggishness
+    // reported in testing: every screen paid it on every navigation.
+    const wallet = new MockWalletAdapter(store, { latencyMs: 40 });
     return {
       mode,
-      sdk: new MockProtocolSDK(store, { latencyMs: 280 }),
+      sdk: new MockProtocolSDK(store, { latencyMs: 70 }),
       wallet,
       demo: { store, wallet },
     };
