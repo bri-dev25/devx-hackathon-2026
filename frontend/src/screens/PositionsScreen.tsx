@@ -71,12 +71,12 @@ export function PositionsScreen() {
     <Page title={t("positions.title")} eyebrow={eyebrow}>
       {capital ? (
         <p className="page-summary" data-testid="capital-summary">
-          {t("positions.capital")}:{" "}
+          <span className="page-summary-label">{t("positions.capital")}</span>
           <strong>
             {formatAmountDisplay(capital.total, capital.asset.decimals, locale)} {capital.asset.symbol}
-          </strong>{" "}
+          </strong>
           <span className="muted">
-            · {capital.count === 1 ? t("positions.activeOne") : t("positions.active", { count: capital.count })}
+            {capital.count === 1 ? t("positions.activeOne") : t("positions.active", { count: capital.count })}
           </span>
         </p>
       ) : null}

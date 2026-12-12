@@ -1,12 +1,17 @@
 /* Design tokens. The single source for colour, type and spacing.
    Documented in frontend/DESIGN.md — change them here, not in a rule below. */
 :root {
-  /* Surfaces. The page sits on ice blue; cards are the only white. */
-  --bg: #EDF1FC;
+  /* Surfaces. The page sits on a tinted blue so white cards lift off it, and
+     anything to do with money sits on the deep navy. */
+  --bg: #E7EDFA;
   --ice: #EDF1FC;
   --light-blue: #DCEEFF;
   --surface: #FFFFFF;
   --paper: #F8FAFC;
+  --deep: #10254F;
+  --deep-soft: #1C3A6E;
+  --on-deep: #FFFFFF;
+  --on-deep-muted: #9DB6DC;
 
   /* Text */
   --ink: #1C132C;
@@ -53,9 +58,10 @@
   --radius-lg: 16px;
   --radius-pill: 999px;
 
-  /* Minimal elevation: a card is defined by its border, not its shadow. */
-  --shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
-  --shadow-lift: 0 1px 3px rgba(16, 24, 40, 0.06), 0 8px 24px rgba(16, 24, 40, 0.05);
+  /* A card has to lift off the page, or the screen reads as a printed form. */
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
+  --shadow-lift: 0 2px 4px rgba(15, 23, 42, 0.05), 0 18px 44px rgba(15, 23, 42, 0.10);
+  --shadow-deep: 0 10px 30px rgba(16, 37, 79, 0.28);
 
   --sans: Poppins, system-ui, sans-serif;
   --mono: "Source Code Pro", ui-monospace, monospace;
@@ -244,8 +250,21 @@ table td { font-variant-numeric: tabular-nums; }
 }
 .lede { color: var(--muted); max-width: 40rem; font-size: 15px; }
 .page-actions { display: flex; gap: var(--s2); }
-.page-summary { margin: calc(var(--s4) * -1) 0 0; color: var(--muted); font-size: 15px; }
-.page-summary strong { color: var(--ink); }
+.page-summary {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  margin: 0;
+  border-radius: var(--radius-lg);
+  background: var(--deep);
+  box-shadow: var(--shadow-deep);
+  padding: var(--s4) var(--s5);
+  color: var(--on-deep-muted);
+  font-size: 13px;
+}
+.page-summary strong { color: var(--on-deep); font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
+.page-summary .muted { color: var(--on-deep-muted); }
+.page-summary-label { color: var(--on-deep-muted); }
 
 .back-link {
   display: inline-flex;
@@ -261,11 +280,25 @@ table td { font-variant-numeric: tabular-nums; }
 
 .card {
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
   padding: var(--s5);
 }
+
+/* Anything to do with money sits on the deep surface. One strong colour,
+   used only where the figures are, is what stops the app reading as a form. */
+.money-panel {
+  background: var(--deep);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-deep);
+  color: var(--on-deep);
+  padding: var(--s5);
+}
+.money-panel .money-symbol,
+.money-panel .muted,
+.money-panel dt { color: var(--on-deep-muted); }
+.money-panel .progress { background: rgba(255, 255, 255, 0.16); }
 .card-head, .split, .status-line, .button-row, .dock-actions {
   display: flex;
   justify-content: space-between;
@@ -311,8 +344,8 @@ table td { font-variant-numeric: tabular-nums; }
 
 .property-card {
   background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
   overflow: hidden;
 }
@@ -380,7 +413,7 @@ table td { font-variant-numeric: tabular-nums; }
 .card-metrics dt { color: var(--muted); font-size: 12px; font-weight: 500; margin-bottom: 2px; }
 .card-metrics dd {
   margin: 0;
-  font-size: 18px;
+  font-size: 21px;
   font-weight: 600;
   letter-spacing: -0.15px;
   white-space: nowrap;
@@ -444,10 +477,7 @@ table td { font-variant-numeric: tabular-nums; }
 .balance-block {
   display: flex;
   flex-direction: column;
-  gap: var(--s2);
-  padding: var(--s4) 0;
-  border-top: 1px solid var(--line-strong);
-  border-bottom: 1px solid var(--line-strong);
+  gap: var(--s3);
 }
 .balance-head {
   display: flex;
@@ -455,10 +485,17 @@ table td { font-variant-numeric: tabular-nums; }
   justify-content: space-between;
   gap: var(--s3);
 }
-.balance-pct { font-size: 30px; line-height: 38px; font-weight: 700; letter-spacing: -0.5px; }
-.balance-count { color: var(--good-ink); font-weight: 600; font-size: 14px; }
-.balance-line { margin: 0; color: var(--muted); font-size: 15px; }
-.balance-line strong { color: var(--ink); font-weight: 600; }
+.balance-pct { font-size: 46px; line-height: 50px; font-weight: 700; letter-spacing: -1.5px; }
+.balance-count {
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.12);
+  padding: 4px 12px;
+  color: var(--on-deep);
+  font-weight: 600;
+  font-size: 13px;
+}
+.balance-line { margin: 0; color: var(--on-deep-muted); font-size: 15px; }
+.balance-line strong { color: var(--on-deep); font-weight: 600; }
 
 .next-due {
   display: flex;
@@ -940,27 +977,41 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; position: sticky; t
 
 .landing { display: flex; flex-direction: column; gap: var(--s7); }
 
+/* The hero carries the brand. On the deep surface the headline has weight and
+   the page stops looking like a document with a tint behind it. */
 .hero {
   display: flex;
   flex-direction: column;
   gap: var(--s4);
-  background: var(--light-blue);
-  border-radius: var(--radius-lg);
+  background: var(--deep);
+  border-radius: 20px;
+  box-shadow: var(--shadow-deep);
   padding: var(--s6) var(--s5);
+  color: var(--on-deep);
 }
 .hero-eyebrow {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--s1);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  align-self: flex-start;
   margin: 0;
-  color: var(--primary-hover);
-  font-size: 13px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.1);
+  padding: 6px 12px;
+  color: var(--on-deep);
+  font-size: 12px;
   font-weight: 500;
 }
-.hero h1 { font-size: 30px; line-height: 38px; text-wrap: balance; }
-.hero-lede { color: var(--neutral); margin: 0; font-size: 16px; line-height: 24px; max-width: 34rem; }
+.hero h1 { font-size: 34px; line-height: 40px; font-weight: 700; color: var(--on-deep); text-wrap: balance; }
+.hero-lede { color: var(--on-deep-muted); margin: 0; font-size: 16px; line-height: 24px; max-width: 34rem; }
 .hero-actions { display: flex; flex-direction: column; gap: var(--s2); }
-.hero-note { margin: calc(var(--s2) * -1) 0 0; color: var(--neutral); font-size: 13px; }
+.hero-actions .button:not(.primary) {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: var(--on-deep);
+}
+.hero-actions .button:not(.primary):hover { background: rgba(255, 255, 255, 0.16); }
+.hero-note { margin: calc(var(--s2) * -1) 0 0; color: var(--on-deep-muted); font-size: 13px; }
 .property-card.is-preview { pointer-events: none; margin-top: var(--s2); }
 .preview-note { margin: 0; color: var(--neutral); font-size: 13px; line-height: 18px; }
 
@@ -970,8 +1021,14 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; position: sticky; t
 .section-lede { margin: calc(var(--s2) * -1) 0 0; color: var(--neutral); font-size: 16px; line-height: 24px; max-width: 42rem; }
 
 /* What is broken today. Plain statements, divided by hairlines. */
-.problems { display: grid; gap: 0; }
-.problem { padding: var(--s4) 0; border-top: 1px solid var(--line-strong); }
+.problems { display: grid; gap: var(--s3); }
+.problem {
+  background: var(--surface);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  padding: var(--s5);
+}
 .problem h3 { margin: 0 0 var(--s1); }
 .problem p { margin: 0; color: var(--muted); font-size: 15px; line-height: 22px; }
 .problem-close {
@@ -1026,14 +1083,17 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; position: sticky; t
 .settle-in {
   display: grid;
   gap: var(--s1);
-  background: var(--light-blue);
-  border-radius: var(--radius);
-  padding: var(--s4);
+  background: var(--deep);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-deep);
+  padding: var(--s5) var(--s4);
   text-align: center;
+  color: var(--on-deep);
 }
+.settle-in .settle-note { color: var(--on-deep-muted); }
 .settle-label { font-size: 14px; font-weight: 600; }
 .settle-note { color: var(--muted); font-size: 12px; line-height: 16px; }
-.settle-figure { font-size: 30px; font-weight: 700; letter-spacing: -0.5px; }
+.settle-figure { font-size: 40px; font-weight: 700; letter-spacing: -1px; }
 .settle-fan { display: grid; place-items: center; }
 .settle-stem { width: 2px; height: var(--s3); background: var(--line-strong); }
 .settle-arrow { color: var(--muted); transform: rotate(90deg); }
@@ -1049,7 +1109,7 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; position: sticky; t
   padding: var(--s3) var(--s4);
 }
 .settle-row > div { display: grid; gap: 2px; min-width: 0; }
-.settle-row strong { flex: none; font-size: 20px; font-weight: 700; }
+.settle-row strong { flex: none; font-size: 24px; font-weight: 700; }
 .settle-fee { color: var(--good-ink); }
 .settle-row.is-title { background: var(--good-bg); border-color: #BCEBD8; }
 .settle-mark {
@@ -1076,9 +1136,12 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; position: sticky; t
 
 /* The boundary, said out loud. */
 .nots { margin: 0; padding: 0; list-style: none; display: grid; }
+.nots { gap: var(--s2); }
 .nots li {
-  padding: var(--s3) 0;
-  border-top: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  padding: var(--s3) var(--s4);
   color: var(--neutral);
   font-size: 15px;
   line-height: 22px;
@@ -1212,8 +1275,7 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; position: sticky; t
   .hero-actions { flex-direction: row; }
   .hero-actions .button.block { width: auto; min-width: 13rem; }
   .benefits { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .problems { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s5); }
-  .problem { border-top: 0; border-left: 2px solid var(--light-blue); padding: 0 0 0 var(--s4); }
+  .problems { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .copy { flex-direction: row; align-items: center; }
   /* Left to right once there is room: the flow reads as a sequence. */
   .flow { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; align-items: stretch; }
@@ -1245,3 +1307,98 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; position: sticky; t
 html { overflow-x: hidden; }
 .mono, .fingerprint, .copy code { overflow-wrap: anywhere; word-break: break-word; }
 .card, .property-card { min-width: 0; }
+
+/* ======================================================================
+   The guided run. Demo mode's answer to "what do I do now?", so it has to
+   look like part of the product, not like a notice bolted on top.
+   ====================================================================== */
+
+.tour {
+  position: relative;
+  margin-bottom: var(--s5);
+  border-radius: var(--radius-lg);
+  background: var(--deep);
+  box-shadow: var(--shadow-deep);
+  padding: var(--s5);
+  color: var(--on-deep);
+}
+.tour-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  flex-wrap: wrap;
+  padding-bottom: var(--s3);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.tour-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  margin: 0;
+  color: var(--on-deep);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tour-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s3);
+  color: var(--on-deep-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.tour-dots { display: inline-flex; gap: 5px; }
+.tour-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.22);
+}
+.tour-dots i[data-done="true"] { background: var(--good); }
+.tour-dots i[data-current="true"] { background: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18); }
+
+.tour-body { padding-top: var(--s4); }
+.tour-body h2 { font-size: 22px; line-height: 28px; color: var(--on-deep); letter-spacing: -0.25px; }
+.tour-body > p { margin: var(--s2) 0 0; color: var(--on-deep-muted); font-size: 15px; line-height: 22px; }
+.tour-complete { display: flex; align-items: center; gap: var(--s2); }
+.tour-complete svg { color: var(--good); }
+.tour-as {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  margin: var(--s3) 0 0;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.1);
+  padding: 5px 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.tour-body .button { margin-top: var(--s4); min-height: 48px; font-size: 16px; }
+.tour-body .button:not(.primary) {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: var(--on-deep);
+}
+
+.tour-hide {
+  position: absolute;
+  top: var(--s4);
+  right: var(--s4);
+  border: 0;
+  background: none;
+  padding: 4px;
+  color: var(--on-deep-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.tour-hide:hover { color: var(--on-deep); }
+.tour-collapsed { margin-bottom: var(--s4); }
+
+@media (min-width: 680px) {
+  .tour-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s5); align-items: center; }
+  .tour-body h2, .tour-body > p, .tour-as { grid-column: 1; }
+  .tour-body .button { grid-column: 2; grid-row: 1 / span 3; margin-top: 0; min-width: 14rem; }
+}

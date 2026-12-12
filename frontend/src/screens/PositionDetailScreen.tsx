@@ -131,8 +131,9 @@ export function PositionDetailScreen() {
         </a>
       </div>
 
-      {/* The figures this screen exists for. */}
-      <section className="balance-block">
+      {/* The figures this screen exists for, on the deep surface so they read
+          as money rather than as another row of the page. */}
+      <section className="money-panel balance-block">
         <div className="balance-head">
           <strong className="balance-pct">{formatRatio(position.paidAmount, position.totalPrice, locale)}</strong>
           <span className="balance-count">

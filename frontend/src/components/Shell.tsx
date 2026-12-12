@@ -5,6 +5,7 @@ import { useApp } from "../app/AppContext";
 import { useI18n } from "../i18n/LanguageProvider";
 import type { Locale } from "../i18n/messages";
 import { DemoStrip } from "./DemoDock";
+import { DemoTour } from "./DemoTour";
 import { Icon } from "./icons";
 
 const LINKS = [
@@ -69,6 +70,7 @@ export function Shell() {
       </div>
       <main className="workspace">
         <div className="frame">
+          {session ? <DemoTour /> : null}
           <div className="canvas" key={session?.userId ?? "signed-out"}>
             <Outlet />
           </div>

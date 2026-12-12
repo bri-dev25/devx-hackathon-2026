@@ -24,7 +24,8 @@ describe("demo screens", () => {
   });
 
   it("explains the product before sign-in, in the chosen language", async () => {
-    await boot();
+    // Live mode: demo mode signs itself in, so it never shows the landing.
+    await boot("/?mode=live");
     // "/" is the public landing while signed out — no wallet, no SDK call.
     // It has to answer what this does, so the three parts that carry that are
     // asserted: the problem, the settlement diagram, and what this is not.
@@ -47,6 +48,10 @@ describe("demo screens", () => {
 
     fireEvent.click(screen.getByTestId("actor-mock_buyer_a"));
     await screen.findByText("Sesión activa", {}, { timeout: 15000 });
+
+    // The guided run tells a visitor what to do before they have to guess.
+    expect(await screen.findByTestId("demo-tour", {}, { timeout: 15000 })).toBeTruthy();
+    expect(screen.getByTestId("tour-go")).toBeTruthy();
     fireEvent.click(screen.getByRole("link", { name: "Cedo mi pozo" }));
 
     expect(await screen.findByRole("heading", { name: "Rojas 1798" }, { timeout: 15000 })).toBeTruthy();
