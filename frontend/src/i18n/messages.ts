@@ -1,6 +1,11 @@
 export type Locale = "es" | "en" | "pt";
 
 const es = {
+  "transfer.notAllowedTitle": "No podés ceder este contrato",
+  "transfer.notAllowedBody": "Solo el titular puede proponer una cesión, y no mientras haya otra operación en curso.",
+  "form.demoWalletHint": "Elegí una identidad de prueba",
+  "env.goLive": "Usar la red de prueba Preprod con mi billetera",
+  "env.goDemo": "Explorar con datos de prueba",
   "nav.workspace": "Mi espacio",
   "nav.home": "Inicio",
   "nav.myContracts": "Mis contratos",
@@ -248,7 +253,7 @@ const es = {
   "detail.locationNote": "La dirección orienta la obra. El mapa no acredita titularidad ni el estado municipal del edificio.",
   "map.open": "Ver en Google Maps",
   "map.title": "Mapa de la ubicación",
-  "connect.title": "Cuenta",
+  "connect.title": "Entrar",
   "connect.lede": "Conectá la billetera y firmá el ingreso. Los permisos salen de cada contrato, no de un rol elegido acá.",
   "connect.session": "Sesión activa",
   "connect.identity": "Identidad",
@@ -636,6 +641,11 @@ const es = {
 export type MessageKey = keyof typeof es;
 
 const en: Record<MessageKey, string> = {
+  "transfer.notAllowedTitle": "You cannot transfer this contract",
+  "transfer.notAllowedBody": "Only the holder can propose a transfer, and not while another operation is under way.",
+  "form.demoWalletHint": "Pick a sample identity",
+  "env.goLive": "Use the Preprod test network with my wallet",
+  "env.goDemo": "Explore with sample data",
   "nav.workspace": "My workspace",
   "nav.home": "Home",
   "nav.myContracts": "My contracts",
@@ -883,7 +893,7 @@ const en: Record<MessageKey, string> = {
   "detail.locationNote": "The address locates the building. The map does not prove title or the municipal status of the works.",
   "map.open": "Open in Google Maps",
   "map.title": "Location map",
-  "connect.title": "Account",
+  "connect.title": "Sign in",
   "connect.lede": "Connect the wallet and sign in. Permissions come from each contract, not from a role picked here.",
   "connect.session": "Active session",
   "connect.identity": "Identity",
@@ -1269,6 +1279,11 @@ const en: Record<MessageKey, string> = {
 };
 
 const pt: Record<MessageKey, string> = {
+  "transfer.notAllowedTitle": "Você não pode ceder este contrato",
+  "transfer.notAllowedBody": "Só o titular pode propor uma cessão, e não enquanto houver outra operação em curso.",
+  "form.demoWalletHint": "Escolha uma identidade de teste",
+  "env.goLive": "Usar a rede de teste Preprod com minha carteira",
+  "env.goDemo": "Explorar com dados de teste",
   "nav.workspace": "Meu espaço",
   "nav.home": "Início",
   "nav.myContracts": "Meus contratos",
@@ -1516,7 +1531,7 @@ const pt: Record<MessageKey, string> = {
   "detail.locationNote": "O endereço situa a obra. O mapa não comprova titularidade nem o estado municipal do edifício.",
   "map.open": "Ver no Google Maps",
   "map.title": "Mapa da localização",
-  "connect.title": "Conta",
+  "connect.title": "Entrar",
   "connect.lede": "Conecte a carteira e assine a entrada. As permissões vêm de cada contrato, não de um papel escolhido aqui.",
   "connect.session": "Sessão ativa",
   "connect.identity": "Identidade",

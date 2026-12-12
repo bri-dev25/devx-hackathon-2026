@@ -29,7 +29,7 @@ import { OriginalListing } from "../components/workspace";
 
 export function OfferDetailScreen() {
   const { offerId = "" } = useParams();
-  const { sdk, ensureAccount } = useApp();
+  const { sdk, ensureAccount, session: auth } = useApp();
   const { reload } = useWorkspace();
   const { t } = useI18n();
   const { pending, error, run } = useBusy();
@@ -72,9 +72,14 @@ export function OfferDetailScreen() {
         <span className="muted">{t("offer.created", { when: formatTimestamp(offer.createdAt) })}</span>
         <OriginalListing url={property.originalUrl} />
       </div>
-      <Card title={t("offer.link")}>
-        <CopyLink url={offer.shareUrl} body={t("share.offerBody")} next={t("share.offerNext")} />
-      </Card>
+      {/* The invitation belongs to whoever issued it, and only while it is
+          still open: the designated buyer has no one to forward it to, and an
+          activated offer cannot be taken up again. */}
+      {offer.developerAddress === auth?.address && offer.status === "OPEN" ? (
+        <Card title={t("offer.link")}>
+          <CopyLink url={offer.shareUrl} body={t("share.offerBody")} next={t("share.offerNext")} />
+        </Card>
+      ) : null}
       <Card
         title={t("offer.contract")}
         action={

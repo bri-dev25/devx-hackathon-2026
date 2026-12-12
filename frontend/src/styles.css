@@ -1660,3 +1660,15 @@ html { overflow-x: hidden; }
 .signatures li { flex-wrap: wrap; }
 .field small, .field .form-error { margin-top: calc(var(--s3) * -1 + 2px); font-size: 12px; font-weight: 500; }
 .field small { color: var(--muted); }
+
+/* The environment switch: one quiet line, never a second call to action. */
+.env-switch {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  flex-wrap: wrap;
+  margin: var(--s2) 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}

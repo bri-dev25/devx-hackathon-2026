@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { useApp } from "../app/AppContext";
+import { DEMO_ACTOR_LIST } from "../demo/actors";
 import { useI18n } from "../i18n/LanguageProvider";
 import { Icon, type IconName } from "./icons";
 
@@ -153,5 +155,27 @@ export function Callout({ children }: { children: ReactNode }) {
     <div className="callout">
       <p>{children}</p>
     </div>
+  );
+}
+
+/**
+ * Autocomplete for the demo identities' addresses.
+ *
+ * In sample data an address is a literal id a visitor has no way to guess, so
+ * the field offers the three demo people by name. A native <datalist> keeps it
+ * a plain text field — the address still goes to the SDK exactly as typed, and
+ * in the real environment nothing is suggested at all.
+ */
+export function DemoWallets() {
+  const { mode } = useApp();
+  if (mode !== "demo") return null;
+  return (
+    <datalist id="demo-wallets">
+      {DEMO_ACTOR_LIST.map((actor) => (
+        <option key={actor.id} value={actor.address}>
+          {actor.label}
+        </option>
+      ))}
+    </datalist>
   );
 }

@@ -11,6 +11,7 @@ import { formatIsoDate } from "../lib/dates";
 import { formatAmount, formatFeeBps, parseFeePercent, parseMajorUnits } from "../lib/money";
 import { buildEqualInstallments } from "../lib/schedule";
 import { Card, ErrorNote, Page } from "../components/ui";
+import { DemoWallets } from "../components/workspace";
 import { useBusy } from "../components/useBusy";
 
 export function OfferFormScreen() {
@@ -130,10 +131,12 @@ export function OfferFormScreen() {
             {t("form.buyer")}
             <input
               value={buyerAddress}
-              placeholder={mode === "demo" ? "mock_buyer_a" : "addr_test…"}
+              list={mode === "demo" ? "demo-wallets" : undefined}
+              placeholder={mode === "demo" ? t("form.demoWalletHint") : "addr_test…"}
               onChange={(event) => setBuyerAddress(event.target.value)}
               required
             />
+            <DemoWallets />
           </label>
           <label className="field">
             {t("form.asset")}

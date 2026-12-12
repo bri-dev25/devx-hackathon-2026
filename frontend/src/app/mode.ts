@@ -2,7 +2,15 @@ import { MODE_STORAGE_KEY } from "../demo/actors";
 
 export type AppMode = "demo" | "live";
 
-/** Live Preprod is the default. Demo is explicit via `?mode=demo` and stays for the tab. */
+/**
+ * Which environment the tab runs in.
+ *
+ * Sample data is the default, so the root route opens a working dashboard
+ * instead of asking a first-time visitor to install a wallet before they have
+ * seen anything. The environment is stated on every screen and the real
+ * Preprod environment is one control away; `?mode=live` also selects it
+ * directly and sticks for the tab.
+ */
 export function resolveMode(): AppMode {
   const query = new URLSearchParams(window.location.search).get("mode");
   if (query === "demo" || query === "live") {
@@ -13,7 +21,7 @@ export function resolveMode(): AppMode {
   if (stored === "demo" || stored === "live") return stored;
   const fromEnv = import.meta.env.VITE_APP_MODE;
   if (fromEnv === "demo" || fromEnv === "live") return fromEnv;
-  return "live";
+  return "demo";
 }
 
 export function openMode(mode: AppMode, path = "/"): void {

@@ -23,12 +23,26 @@ describe("demo screens", () => {
     cleanup();
   });
 
-  it("explains the product before sign-in, in the chosen language", async () => {
-    // Live mode: demo mode signs itself in, so it never shows the landing.
-    await boot("/?mode=live");
-    // "/" is the public landing while signed out — no wallet, no SDK call.
-    // It has to answer what this does, so the three parts that carry that are
-    // asserted: the problem, the settlement diagram, and what this is not.
+  it("opens the application at the root, not a marketing page", async () => {
+    // Sample data signs itself in, so "/" is the dashboard from the first
+    // paint. No "see the demo" step stands between a visitor and the product.
+    await boot("/");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Hola,");
+    expect(screen.queryByTestId("repo-link")).toBeNull();
+    // The environment is stated, and the real one is one control away.
+    expect(screen.getAllByText("Datos de prueba").length).toBeGreaterThan(0);
+  }, 20000);
+
+  it("carries a private link through sign-in", async () => {
+    // Live mode has no session until a wallet signs in, so a gated invitation
+    // must come back after authentication instead of dropping to "/".
+    await boot("/transfers/abc-123?mode=live");
+    expect(window.location.pathname).toBe("/connect");
+    expect(decodeURIComponent(window.location.search)).toContain("next=/transfers/abc-123");
+  }, 20000);
+
+  it("keeps the commercial page available for a later stage", async () => {
+    await boot("/landing?mode=live");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("inmoviliza tu plata");
     expect(screen.getByRole("heading", { name: "El problema" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "La cesión, en un solo movimiento" })).toBeTruthy();

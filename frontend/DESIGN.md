@@ -166,3 +166,18 @@ be agreed before the SDK lands.
    `getPosition` is permitted for the issuer, so issued contracts are fetched
    one by one. That is correct but O(offers); a `getIssuedPositions` or a filter
    argument would be the real fix.
+
+## Entry
+
+`/` is the application, not a marketing page. Sample data is the default
+environment and signs itself in, so the dashboard is on screen from the first
+paint; the real Preprod environment asks for a wallet first. The commercial
+page is kept at `/landing`, out of the main flow, for a later stage.
+
+One control changes environment, in both directions (`EnvironmentSwitch`), on
+the sign-in screen and under Mi cuenta. The environment is named in the top bar
+and the side menu on every screen.
+
+A gated route reached without a session redirects to `/connect?next=<path>`, so
+a private invitation to an offer or a transfer survives the sign-in. `next` is
+accepted only as a single in-app path.

@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 
 import { useApp } from "../app/AppContext";
 import { DemoTools } from "../components/DemoDock";
+import { EnvironmentSwitch } from "./ConnectScreen";
 import { Icon } from "../components/icons";
 import { readPublicConfig } from "../config";
 import { Banner, Card, Money, Page, Row, Rows } from "../components/ui";
@@ -103,6 +104,7 @@ export function AccountScreen() {
             </Rows>
           ) : null}
           <Callout>{app.mode === "demo" ? t("account.demoNote") : t("account.liveNote")}</Callout>
+          <EnvironmentSwitch />
           <div className="button-row">
             <button
               type="button"

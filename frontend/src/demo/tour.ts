@@ -52,7 +52,10 @@ export function demoTour(positions: PositionSummary[], transfers: TransferReques
       id: "PAY",
       actor: "mock_buyer_a",
       route: `/positions/${DEMO_POSITION_ID}`,
-      done: (rojas?.paidInstallments ?? 0) > ROJAS_SEEDED_INSTALMENTS,
+      // Settled: the contract has changed hands, so the seller can no longer
+      // pay this instalment and the run has moved past the step. Without
+      // this the tour pointed at a person who no longer holds the contract.
+      done: (rojas?.paidInstallments ?? 0) > ROJAS_SEEDED_INSTALMENTS || request?.status === "COMPLETED",
     },
     {
       id: "REQUEST",

@@ -1,4 +1,4 @@
-import { Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 
 import { AppProvider, useApp } from "./app/AppContext";
 import { WorkspaceProvider } from "./app/WorkspaceContext";
@@ -27,6 +27,8 @@ export function App() {
           <Route element={<Shell />}>
             <Route index element={<HomeRoute />} />
             <Route path="/connect" element={<ConnectScreen />} />
+            {/* Kept out of the main flow, for a later commercial stage. */}
+            <Route path="/landing" element={<LandingScreen />} />
             <Route element={<Gate />}>
               <Route path="/account" element={<AccountScreen />} />
               <Route path="/offers" element={<OffersScreen />} />
@@ -48,23 +50,32 @@ export function App() {
 }
 
 /**
- * A gated route for a visitor who is not signed in sends them to /connect and
- * keeps the link they followed, so a private invitation survives the sign-in.
+ * A gated route reached without a session sends the visitor to sign in and
+ * carries the link they followed in `next`, so a private invitation to an
+ * offer or a transfer survives the sign-in instead of dropping them on the
+ * dashboard with no idea what they were invited to.
  */
 function Gate() {
   const { booting, session } = useApp();
   const { t } = useI18n();
+  const location = useLocation();
   if (booting) return <Loading label={t("loading.session")} />;
-  if (!session) return <Navigate to="/connect" replace state={{ from: location.pathname }} />;
+  if (!session) {
+    const next = encodeURIComponent(`${location.pathname}${location.search}`);
+    return <Navigate to={`/connect?next=${next}`} replace />;
+  }
   return <Outlet />;
 }
 
-/** "/" is the commercial landing for a visitor and the dashboard for an account. */
+/**
+ * "/" is the application. A visitor lands on the dashboard: sample data signs
+ * itself in, and the real Preprod environment asks for a wallet first.
+ */
 function HomeRoute() {
   const { booting, session } = useApp();
   const { t } = useI18n();
   if (booting) return <Loading label={t("loading.session")} />;
-  if (!session) return <LandingScreen />;
+  if (!session) return <ConnectScreen />;
   return <HomeScreen />;
 }
 

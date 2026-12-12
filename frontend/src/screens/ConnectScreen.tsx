@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { useApp } from "../app/AppContext";
 import { DEMO_ACTOR_LIST } from "../demo/actors";
@@ -23,11 +23,19 @@ export function ConnectScreen() {
   const navigate = useNavigate();
   const config = readPublicConfig();
   const { pending, error, run } = useBusy();
+  const [params] = useSearchParams();
   const onMainnet = app.connection?.networkId === 1;
 
+  /**
+   * Where to land once signed in. `next` carries the private link the visitor
+   * followed; only an in-app path is accepted, so a crafted link can never
+   * send someone off site after they authenticate.
+   */
+  const next = safeNext(params.get("next"));
+
   useEffect(() => {
-    if (app.session) navigate("/", { replace: true });
-  }, [app.session, navigate]);
+    if (app.session) navigate(next, { replace: true });
+  }, [app.session, navigate, next]);
 
   if (app.booting) return <Loading label={t("loading.session")} />;
 
@@ -75,11 +83,6 @@ export function ConnectScreen() {
             ))}
           </ul>
           <Callout>{t("connect.demoNote")}</Callout>
-          <div className="button-row">
-            <button type="button" className="button ghost" onClick={app.demo?.exitDemo}>
-              {t("demo.exit")}
-            </button>
-          </div>
         </Card>
       ) : (
         <Card title={t("connect.wallet")}>
@@ -93,37 +96,46 @@ export function ConnectScreen() {
               selectedId={app.connection?.walletId}
               onConnect={(walletId) => void run(() => app.connectWallet(walletId))}
             />
-            {app.wallets.length === 0 ? (
-              <button type="button" className="button primary" onClick={app.enterDemo}>
-                {t("connect.enterDemo")}
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="button primary"
-                data-testid="login"
-                disabled={pending || Boolean(config.blocked) || !app.connection}
-                onClick={() => void run(() => app.login())}
-              >
-                {pending ? t("connect.signing") : t("connect.signIn")}
-              </button>
-            )}
+            <button
+              type="button"
+              className="button primary"
+              data-testid="login"
+              disabled={pending || Boolean(config.blocked) || !app.connection}
+              onClick={() => void run(() => app.login())}
+            >
+              {pending ? t("connect.signing") : t("connect.signIn")}
+            </button>
             <p className="muted">{t("connect.seed")}</p>
           </div>
         </Card>
       )}
 
-      {app.mode === "live" ? (
-        <Card title={t("connect.demoTour")}>
-          <p className="muted">{t("connect.demoTourBody")}</p>
-          {app.wallets.length > 0 ? (
-            <button type="button" className="button" onClick={app.enterDemo}>
-              {t("connect.enterDemo")}
-            </button>
-          ) : null}
-        </Card>
-      ) : null}
+      <EnvironmentSwitch />
     </Page>
+  );
+}
+
+/**
+ * The one control that changes environment, in both directions.
+ *
+ * Deliberately a single quiet line rather than a card with its own pitch:
+ * choosing an environment is a setting, not a step in signing in.
+ */
+export function EnvironmentSwitch() {
+  const { mode, enterDemo, demo } = useApp();
+  const { t } = useI18n();
+  return (
+    <p className="env-switch">
+      <span>{mode === "demo" ? t("env.demoBody") : t("env.preprodBody")}</span>
+      <button
+        type="button"
+        className="link-button"
+        data-testid="switch-env"
+        onClick={() => (mode === "demo" ? demo?.exitDemo() : enterDemo())}
+      >
+        {mode === "demo" ? t("env.goLive") : t("env.goDemo")}
+      </button>
+    </p>
   );
 }
 
@@ -170,6 +182,17 @@ function WalletPicker({
       </ul>
     </div>
   );
+}
+
+/**
+ * A `next` worth following: a single in-app path. Anything protocol-relative
+ * ("//evil.example") or absolute is discarded in favour of the dashboard.
+ */
+function safeNext(raw: string | null): string {
+  if (!raw) return "/";
+  const value = decodeURIComponent(raw);
+  if (!value.startsWith("/") || value.startsWith("//")) return "/";
+  return value;
 }
 
 /** Auth failures arrive as a code; a person needs a sentence. */

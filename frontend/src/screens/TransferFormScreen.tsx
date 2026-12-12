@@ -7,7 +7,8 @@ import { useApp } from "../app/AppContext";
 import { useWorkspace } from "../app/WorkspaceContext";
 import { useI18n } from "../i18n/LanguageProvider";
 import { useBusy } from "../components/useBusy";
-import { Card, CopyLink, ErrorNote, Loading, Money, Page, Row, Rows } from "../components/ui";
+import { Card, CopyLink, Empty, ErrorNote, Loading, Money, Page, Row, Rows } from "../components/ui";
+import { DemoWallets } from "../components/workspace";
 import { parseMajorUnits } from "../lib/money";
 
 export function TransferFormScreen() {
@@ -48,6 +49,21 @@ export function TransferFormScreen() {
     );
   }
   if (!position) return <Loading />;
+
+  // Reached by URL by someone who is not the holder, or while another
+  // operation is in flight. The SDK would refuse the request, so the form is
+  // not offered at all rather than failing after the figures are filled in.
+  if (!position.allowedActions.includes("CREATE_TRANSFER")) {
+    return (
+      <Page title={t("transfer.askTitle")}>
+        <Empty title={t("transfer.notAllowedTitle")} body={t("transfer.notAllowedBody")} />
+        <Link className="button" to={`/positions/${position.id}`}>
+          {t("cta.position")}
+        </Link>
+      </Page>
+    );
+  }
+
   const amount = parseMajorUnits(price, position.asset.decimals);
 
   return (
@@ -63,7 +79,6 @@ export function TransferFormScreen() {
           <Row label={t("transfer.paidCount")}>
             {t("transfer.paidOf", { paid: position.paidInstallments, total: position.totalInstallments })}
           </Row>
-          <Row label={t("transfer.revision")}>{position.revision}</Row>
         </Rows>
       </Card>
       <form
@@ -88,19 +103,23 @@ export function TransferFormScreen() {
             {t("transfer.buyerWallet")}
             <input
               value={buyer}
-              placeholder={mode === "demo" ? "mock_buyer_b" : "addr_test…"}
+              list={mode === "demo" ? "demo-wallets" : undefined}
+              placeholder={mode === "demo" ? t("form.demoWalletHint") : "addr_test…"}
+              disabled={Boolean(createdId)}
               onChange={(event) => {
                 setBuyer(event.target.value);
                 setQuote(null);
               }}
               required
             />
+            <DemoWallets />
           </label>
           <label className="field">
             {t("transfer.askPrice", { symbol: position.asset.symbol })}
             <input
               inputMode="decimal"
               value={price}
+              disabled={Boolean(createdId)}
               onChange={(event) => {
                 setPrice(event.target.value);
                 setQuote(null);
@@ -109,9 +128,11 @@ export function TransferFormScreen() {
             />
           </label>
           {!amount ? <p className="form-error">{t("transfer.badPrice")}</p> : null}
-          <button className="button" type="submit" disabled={pending || !amount}>
-            {pending ? t("transfer.quoting") : t("transfer.quote")}
-          </button>
+          {createdId ? null : (
+            <button className="button" type="submit" disabled={pending || !amount}>
+              {pending ? t("transfer.quoting") : t("transfer.quote")}
+            </button>
+          )}
         </Card>
       </form>
       {quote ? (
@@ -135,11 +156,14 @@ export function TransferFormScreen() {
             <Row label={t("transfer.remaining")}>{quote.remainingInstallments.length}</Row>
           </Rows>
           <p className="muted">{t("transfer.feeLater")}</p>
+          {/* Gone once the request exists: clicking again would open a second
+              one against the same position. */}
           <button
             type="button"
             className="button primary"
             data-testid="create-transfer"
-            disabled={pending || !amount}
+            hidden={Boolean(createdId)}
+            disabled={pending || !amount || Boolean(createdId)}
             onClick={() =>
               void run(async () => {
                 if (!amount) return;
@@ -162,12 +186,9 @@ export function TransferFormScreen() {
       {createdUrl && createdId ? (
         <Card title={t("transfer.link")}>
           <CopyLink url={createdUrl} body={t("share.transferBody")} next={t("share.transferNext")} />
-          <Link className="button" to={`/transfers/${createdId}`}>
+          <Link className="button primary" to={`/transfers/${createdId}`}>
             {t("transfer.openRequest")}
           </Link>
-          <button type="button" className="button ghost" onClick={() => navigate(`/transfers/${createdId}`)}>
-            {t("transfer.continue")}
-          </button>
         </Card>
       ) : null}
       <ErrorNote error={error} />

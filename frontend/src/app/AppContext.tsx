@@ -253,7 +253,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       reset: async () => {
         await services.demo?.store.reset();
         sessionStorage.removeItem(ADDRESS_STORAGE_KEY);
-        openMode("demo", "/connect");
+        openMode("demo", "/");
       },
       subscribe: (listener) => services.demo?.store.subscribe(listener) ?? (() => {}),
       setFault: (next) => {
@@ -262,7 +262,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       armSignatureRejection: () => {
         if (services.demo) services.demo.store.rejectNextSignature = true;
       },
-      exitDemo: () => openMode("live", "/connect"),
+      exitDemo: () => openMode("live", "/"),
     };
   }, [actorId, demoBusy, fault, login, logout, refreshWallet, rejectArmed, services.demo]);
 
@@ -281,7 +281,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     logout,
     ensureAccount,
     signTx,
-    enterDemo: () => openMode("demo", "/positions"),
+    enterDemo: () => openMode("demo", "/"),
     demo,
   };
 
