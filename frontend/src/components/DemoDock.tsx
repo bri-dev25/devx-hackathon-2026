@@ -18,6 +18,13 @@ const SHORT: Record<ActorId, MessageKey> = {
   mock_buyer_b: "actor.mock_buyer_b.short",
 };
 
+/** What this person is here to do, so a visitor knows where to start. */
+const GOAL: Record<ActorId, MessageKey> = {
+  mock_developer: "actor.mock_developer.goal",
+  mock_buyer_a: "actor.mock_buyer_a.goal",
+  mock_buyer_b: "actor.mock_buyer_b.goal",
+};
+
 export function DemoStrip() {
   const { demo } = useApp();
   const { t } = useI18n();
@@ -43,6 +50,7 @@ export function DemoStrip() {
           </button>
         ))}
       </div>
+      <p className="demo-goal">{t(GOAL[demo.actorId])}</p>
       </div>
     </section>
   );

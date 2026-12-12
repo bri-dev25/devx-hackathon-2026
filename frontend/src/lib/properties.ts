@@ -2,16 +2,24 @@ import type { Locale } from "../i18n/messages";
 
 export type Copy = Record<Locale, string>;
 
+/**
+ * Presentation facts about the building behind a position: the photograph, the
+ * neighbourhood and the public listing it is modelled on.
+ *
+ * Deliberately no money. Price, down payment, instalment value and progress all
+ * come from the SDK, because those are contract terms the ledger enforces. The
+ * published listings use CAC indexation and semi-annual top-ups, which contract
+ * v2.1 does not model (fixed instalments, see docs/DECISIONS.md D09), so quoting
+ * them next to an SDK figure would imply the protocol supports terms it does not.
+ */
 export type PropertyProfile = {
   photo: string;
   name: string;
   specs: Copy;
   street: string;
   mapsQuery: string;
+  /** Asking price of the public listing. Reference only; never a position balance. */
   listed: Copy;
-  down: Copy;
-  cuota: Copy;
-  refuerzo: Copy | null;
   delivery: Copy;
   listingUrl: string;
   source: Copy;
@@ -29,7 +37,9 @@ const LISTINGS = {
   caballito: "https://www.remax.com.ar/listings/venta-en-pozo-2-amb-balcon-amenities-caballito-1",
 } as const;
 
-/** Published off-plan terms for the demo listings. The ledger amounts stay on the SDK. */
+const REMAX: Copy = { es: "RE/MAX", en: "RE/MAX", pt: "RE/MAX" };
+
+/** Published off-plan listings used as references. Ledger amounts stay on the SDK. */
 export function propertyProfile(reference: string): PropertyProfile {
   const [name] = splitReference(reference);
   if (/rojas/i.test(reference)) return rojas(name);
@@ -37,22 +47,15 @@ export function propertyProfile(reference: string): PropertyProfile {
   if (/rivera/i.test(reference)) return rivera(name);
   if (/sarmiento|caballito|nuevos aires/i.test(reference)) return caballito(name);
   return {
-    photo: "/images/recoleta-balconies.jpg",
+    photo: "/images/belgrano-gardens.jpg",
     name,
-    specs: {
-      es: "Buenos Aires",
-      en: "Buenos Aires",
-      pt: "Buenos Aires",
-    },
+    specs: { es: "Buenos Aires", en: "Buenos Aires", pt: "Buenos Aires" },
     street: name,
     mapsQuery: "Buenos Aires",
     listed: { es: "—", en: "—", pt: "—" },
-    down: { es: "—", en: "—", pt: "—" },
-    cuota: { es: "—", en: "—", pt: "—" },
-    refuerzo: null,
     delivery: { es: "—", en: "—", pt: "—" },
     listingUrl: LISTINGS.rojas,
-    source: { es: "RE/MAX", en: "RE/MAX", pt: "RE/MAX" },
+    source: REMAX,
   };
 }
 
@@ -61,7 +64,7 @@ export function copy(locale: Locale, value: Copy): string {
 }
 
 export function mapsEmbedSrc(query: string): string {
-  const q = query.trim().replace(/\s+/g, "+");
+  const q = query.trim().replace(/s+/g, "+");
   return `https://maps.google.com/maps?q=${q}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
 }
 
@@ -77,7 +80,7 @@ function splitReference(reference: string): [string, string] {
 
 function rojas(name: string): PropertyProfile {
   return {
-    photo: "/images/palermo-residence.jpg",
+    photo: "/images/belgrano-gardens.jpg",
     name,
     specs: {
       es: "Villa Crespo · 2 amb · 48 m²",
@@ -87,22 +90,15 @@ function rojas(name: string): PropertyProfile {
     street: "Rojas 1798",
     mapsQuery: ROJAS_QUERY,
     listed: { es: "USD 131.000", en: "USD 131,000", pt: "USD 131.000" },
-    down: { es: "USD 39.000", en: "USD 39,000", pt: "USD 39.000" },
-    cuota: {
-      es: "USD 3.070 fijo · sin CAC",
-      en: "USD 3,070 fixed · no CAC",
-      pt: "USD 3.070 fixo · sem CAC",
-    },
-    refuerzo: null,
     delivery: { es: "Julio 2028", en: "July 2028", pt: "Julho 2028" },
     listingUrl: LISTINGS.rojas,
-    source: { es: "RE/MAX", en: "RE/MAX", pt: "RE/MAX" },
+    source: REMAX,
   };
 }
 
 function besares(name: string): PropertyProfile {
   return {
-    photo: "/images/belgrano-gardens.jpg",
+    photo: "/images/recoleta-balconies.jpg",
     name,
     specs: {
       es: "Núñez · 2 amb · 68 m² · piso 8",
@@ -112,26 +108,15 @@ function besares(name: string): PropertyProfile {
     street: "Besares y Vuelta de Obligado",
     mapsQuery: BESARES_QUERY,
     listed: { es: "USD 210.800", en: "USD 210,800", pt: "USD 210.800" },
-    down: { es: "USD 73.780 (35%)", en: "USD 73,780 (35%)", pt: "USD 73.780 (35%)" },
-    cuota: {
-      es: "50% en 24 cuotas CAC",
-      en: "50% in 24 CAC installments",
-      pt: "50% em 24 parcelas CAC",
-    },
-    refuerzo: {
-      es: "15% refuerzos semestrales en USD",
-      en: "15% semiannual USD top-ups",
-      pt: "15% reforços semestrais em USD",
-    },
     delivery: { es: "2da mitad 2027", en: "H2 2027", pt: "2º semestre 2027" },
     listingUrl: LISTINGS.besares,
-    source: { es: "RE/MAX", en: "RE/MAX", pt: "RE/MAX" },
+    source: REMAX,
   };
 }
 
 function rivera(name: string): PropertyProfile {
   return {
-    photo: "/images/recoleta-balconies.jpg",
+    photo: "/images/belgrano-gardens.jpg",
     name,
     specs: {
       es: "Belgrano · 2 amb · 66,2 m²",
@@ -140,18 +125,7 @@ function rivera(name: string): PropertyProfile {
     },
     street: "Dr. Pedro Ignacio Rivera 2900",
     mapsQuery: RIVERA_QUERY,
-    listed: { es: "USD 177.019 financiado", en: "USD 177,019 financed", pt: "USD 177.019 financiado" },
-    down: { es: "USD 70.808", en: "USD 70,808", pt: "USD 70.808" },
-    cuota: {
-      es: "24 cuotas CAC · ref. USD 3.540",
-      en: "24 CAC installments · ref. USD 3,540",
-      pt: "24 parcelas CAC · ref. USD 3.540",
-    },
-    refuerzo: {
-      es: "Refuerzos semestrales USD 5.311 CAC",
-      en: "Semiannual top-ups USD 5,311 CAC",
-      pt: "Reforços semestrais USD 5.311 CAC",
-    },
+    listed: { es: "USD 177.019", en: "USD 177,019", pt: "USD 177.019" },
     delivery: { es: "En pozo", en: "Off-plan", pt: "Na planta" },
     listingUrl: LISTINGS.rivera,
     source: { es: "RE/MAX Platino", en: "RE/MAX Platino", pt: "RE/MAX Platino" },
@@ -160,7 +134,7 @@ function rivera(name: string): PropertyProfile {
 
 function caballito(name: string): PropertyProfile {
   return {
-    photo: "/images/palermo-residence.jpg",
+    photo: "/images/recoleta-balconies.jpg",
     name,
     specs: {
       es: "Caballito · 2 amb · 59 m²",
@@ -170,24 +144,9 @@ function caballito(name: string): PropertyProfile {
     street: "Fragata Sarmiento 62",
     mapsQuery: CABALLITO_QUERY,
     listed: { es: "USD 112.600", en: "USD 112,600", pt: "USD 112.600" },
-    down: {
-      es: "8% reserva + 30% al boleto",
-      en: "8% reservation + 30% at the boleto",
-      pt: "8% reserva + 30% no boleto",
-    },
-    cuota: {
-      es: "Saldo en cuotas CAC · 36 meses de obra",
-      en: "Balance in CAC installments · 36 months of works",
-      pt: "Saldo em parcelas CAC · 36 meses de obra",
-    },
-    refuerzo: null,
     delivery: { es: "36 meses de obra", en: "36 months of works", pt: "36 meses de obra" },
     listingUrl: LISTINGS.caballito,
-    source: {
-      es: "Nuevos Aires · RE/MAX Urbana",
-      en: "Nuevos Aires · RE/MAX Urbana",
-      pt: "Nuevos Aires · RE/MAX Urbana",
-    },
+    source: { es: "RE/MAX Urbana", en: "RE/MAX Urbana", pt: "RE/MAX Urbana" },
   };
 }
 

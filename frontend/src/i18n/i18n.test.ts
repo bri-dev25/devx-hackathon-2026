@@ -27,22 +27,50 @@ describe("primary copy", () => {
 });
 
 describe("design tokens", () => {
-  it("keeps the palette, Poppins, and a mobile-first grid", () => {
-    const css = readFileSync(path.join(process.cwd(), "src/styles.css"), "utf8");
-    expect(css).toContain("#EDF1FC");
-    expect(css).toContain("#2775CA");
-    expect(css).toContain("#1D5FA8");
-    expect(css).toContain("#0E9F6E");
-    expect(css).toContain("#E6FBF1");
-    expect(css).toContain("#D6E0F5");
-    expect(css).toContain("Poppins");
-    expect(css).toContain("Source Code Pro");
-    expect(css).toContain("100ms ease-out");
-    expect(css).toContain("border-radius: 16px");
-    expect(css).toContain("border-radius: 9999px");
-    expect(css).not.toContain("280px");
-    expect(css).toContain("grid-template-columns: 1fr;");
-    expect(css).toContain("grid-template-columns: 1fr 1fr;");
-    expect(css).not.toMatch(/Georgia|Fraunces|Newsreader|Palatino|Iowan/);
+  const css = () => readFileSync(path.join(process.cwd(), "src/styles.css"), "utf8");
+
+  // The palette documented in frontend/DESIGN.md. Every one of these must be a
+  // token on :root, so a screen never hard-codes a colour of its own.
+  it("declares the documented palette as tokens", () => {
+    const root = css().slice(css().indexOf(":root {"), css().indexOf("}", css().indexOf(":root {")));
+    for (const hex of [
+      "#F8FAFC", // background
+      "#EDF1FC", // ice blue
+      "#DCEEFF", // light blue
+      "#2775CA", // primary
+      "#FFFFFF", // surface
+      "#1C132C", // ink
+      "#64748B", // muted
+      "#E2E8F0", // border
+      "#0E9F6E", // success
+      "#B91C1C", // error
+    ]) {
+      expect(root).toContain(hex);
+    }
+  });
+
+  it("keeps Poppins everywhere and Source Code Pro for identifiers only", () => {
+    expect(css()).toContain("Poppins");
+    expect(css()).toContain("Source Code Pro");
+    expect(css()).not.toMatch(/Georgia|Fraunces|Newsreader|Palatino|Iowan/);
+  });
+
+  it("uses flat surfaces, not gradients", () => {
+    expect(css()).not.toMatch(/linear-gradient|radial-gradient/);
+  });
+
+  it("stays mobile-first", () => {
+    expect(css()).toContain("grid-template-columns: 1fr;");
+    expect(css()).toContain("grid-template-columns: 1fr 1fr;");
+    expect(css()).not.toContain("280px");
+  });
+
+  it("keeps corner radii on the documented scale", () => {
+    // 4 / 8 / 12 / 16 / pill, as the reference screens use them.
+    const root = css().slice(css().indexOf(":root {"), css().indexOf("}", css().indexOf(":root {")));
+    expect(root).toContain("--radius-xs: 4px");
+    expect(root).toContain("--radius-sm: 8px");
+    expect(root).toContain("--radius: 12px");
+    expect(root).toContain("--radius-lg: 16px");
   });
 });

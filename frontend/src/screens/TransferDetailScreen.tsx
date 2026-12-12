@@ -5,27 +5,62 @@ import type { Position, TransactionSession, TransferRequest } from "../../../sdk
 
 import { useApp } from "../app/AppContext";
 import { useI18n } from "../i18n/LanguageProvider";
+import { Icon } from "../components/icons";
 import { SigningPanel } from "../components/SigningPanel";
 import { useBusy } from "../components/useBusy";
 import {
-  AddressValue,
+  ActionBar,
   Badge,
-  Card,
   CopyLink,
   ErrorNote,
+  Fingerprint,
+  Fold,
   Loading,
   Money,
   Page,
-  Row,
-  Rows,
+  PersonName,
 } from "../components/ui";
-import { formatIsoDate, formatTimestamp } from "../lib/dates";
+import { formatIsoDate } from "../lib/dates";
+import {
+  pendingSignatures,
+  transferJourney,
+  type JourneyActor,
+  type JourneyStep,
+} from "../lib/journey";
+import { partyName } from "../lib/people";
+import { propertyProfile } from "../lib/properties";
 import { isTerminalTransaction, transferStatus } from "../lib/status";
+import type { MessageKey } from "../i18n/messages";
 
+const STEP_TITLE: Record<JourneyStep["id"], MessageKey> = {
+  PROPOSAL: "journey.step1",
+  BUYER: "journey.step2",
+  DEVELOPER: "journey.step3",
+  SIGNATURES: "journey.step4",
+  SETTLED: "journey.step5",
+};
+
+const STEP_BODY: Record<JourneyStep["id"], MessageKey> = {
+  PROPOSAL: "journey.step1Body",
+  BUYER: "journey.step2Body",
+  DEVELOPER: "journey.step3Body",
+  SIGNATURES: "journey.step4Body",
+  SETTLED: "journey.step5Body",
+};
+
+/**
+ * A transfer, end to end.
+ *
+ * Two questions dominate the screen, in this order: where is this and who is
+ * it waiting for (the journey), and who pays what (the money summary). Both
+ * are read straight off the SDK — the journey from the request's own flags and
+ * the signatures on the transaction session, the figures from the quote. The
+ * screen computes no money of its own.
+ */
 export function TransferDetailScreen() {
   const { requestId = "" } = useParams();
   const { sdk, ensureAccount, session: auth } = useApp();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { pending, error, run } = useBusy();
   const [request, setRequest] = useState<TransferRequest | null>(null);
   const [position, setPosition] = useState<Position | null>(null);
@@ -62,69 +97,163 @@ export function TransferDetailScreen() {
     );
   }
   if (!request) return <Loading />;
+
   const status = transferStatus(request.status);
-  const asset = request.quote.asset;
+  const quote = request.quote;
+  const asset = quote.asset;
+  const profile = propertyProfile(request.propertyReference);
+  const journey = transferJourney(request, tx, auth?.address ?? null);
+  const remaining = quote.remainingInstallments.length;
+
+  /**
+   * Who a step is waiting on. The signing step names nobody in particular —
+   * it waits on all three parties at once — so it gets its own sentence.
+   */
+  const waitingLine = (actor: JourneyActor): string => {
+    if (actor === "SELLER") return t("journey.waitingOn", { who: partyName(request.sellerAddress).text });
+    if (actor === "BUYER") return t("journey.waitingOn", { who: partyName(request.newBuyerAddress).text });
+    if (actor === "DEVELOPER") return t("journey.waitingOn", { who: partyName(request.developerAddress).text });
+    return t("journey.waitingParties");
+  };
 
   return (
-    <Page title={request.propertyReference} lede={t("transfer.lede")}>
-      <div className="status-line">
+    <Page
+      title={t("transfer.title")}
+      back={
+        <Link className="back-link" to="/transfers">
+          <Icon name="arrowLeft" size={18} />
+          {t("transfers.title")}
+        </Link>
+      }
+    >
+      <div className="detail-chips">
         <Badge label={t(status.key)} tone={status.tone} />
-        <span className="muted">{formatTimestamp(request.createdAt)}</span>
+        <span>{profile.name}</span>
       </div>
-      <Card title={t("transfer.link")}>
-        <CopyLink url={request.shareUrl} />
-      </Card>
-      <Card title={t("transfer.approvals")}>
-        <ul className="check-list">
-          <li>
-            <Badge label={request.buyerAccepted ? t("transfer.accepted") : t("transfer.pending")} tone={request.buyerAccepted ? "good" : "warn"} />
-            {t("transfer.buyerAccepts")}
-          </li>
-          <li>
-            <Badge label={request.developerApproved ? t("transfer.approved") : t("transfer.pendingApproval")} tone={request.developerApproved ? "info" : "warn"} />
-            {t("transfer.developerApproves")}
-          </li>
-          <li>
-            <Badge
-              label={request.status === "COMPLETED" ? t("transfer.confirmed") : request.status === "SIGNING" || request.status === "SUBMITTED" ? t("transfer.inCourse") : t("transfer.notStarted")}
-              tone={request.status === "COMPLETED" ? "good" : "neutral"}
-            />
-            {t("transfer.threeSigns")}
-          </li>
-        </ul>
-      </Card>
-      <Card title={t("transfer.settlement")}>
-        <Rows>
-          <Row label={t("transfer.seller")}>
-            <AddressValue value={request.sellerAddress} />
-          </Row>
-          <Row label={t("transfer.newBuyer")}>
-            <AddressValue value={request.newBuyerAddress} />
-          </Row>
-          <Row label={t("detail.developer")}>
-            <AddressValue value={request.developerAddress} />
-          </Row>
-          <Row label={t("transfer.price")}>
-            <Money amount={request.quote.transferPrice} asset={asset} />
-          </Row>
-          <Row label={t("transfer.fee")}>
-            <Money amount={request.quote.developerFee} asset={asset} />
-          </Row>
-          <Row label={t("transfer.sellerNet")}>
-            <Money amount={request.quote.sellerProceeds} asset={asset} />
-          </Row>
-          <Row label={t("transfer.buyerPays")}>
-            <Money amount={request.quote.buyerPayment} asset={asset} />
-          </Row>
-          <Row label={t("transfer.debtStays")}>
-            <Money amount={request.quote.outstandingAmount} asset={asset} />
-          </Row>
-          <Row label={t("transfer.alreadyPaid")}>
-            <Money amount={request.quote.paidAmount} asset={asset} />
-          </Row>
-        </Rows>
-      </Card>
-      <Card title={t("transfer.continuing")}>
+
+      {/* Where the operation is, and who it waits for. */}
+      <section className="journey">
+        <h2>{t("journey.title")}</h2>
+        <ol className="journey-steps">
+          {journey.steps.map((step, index) => (
+            <li key={step.id} className="journey-step" data-state={step.state}>
+              <span className="journey-mark" aria-hidden="true">
+                {step.state === "done" ? <Icon name="check" size={15} /> : index + 1}
+              </span>
+              <div>
+                <p className="journey-title">
+                  {t(STEP_TITLE[step.id])}
+                  <span className="journey-state">
+                    {step.state === "done"
+                      ? t("journey.done")
+                      : step.state === "current"
+                        ? t("journey.now")
+                        : step.state === "stopped"
+                          ? t("journey.stopped")
+                          : t("journey.waiting")}
+                  </span>
+                </p>
+                <p className="journey-body">{t(STEP_BODY[step.id])}</p>
+                {step.state === "current" ? (
+                  <p className="journey-who">
+                    {step.yours ? t("journey.yours") : waitingLine(step.actor)}
+                  </p>
+                ) : null}
+              </div>
+            </li>
+          ))}
+        </ol>
+        {journey.stopped ? <p className="legal-note">{t("journey.halted")}</p> : null}
+        {tx && pendingSignatures(tx).length > 0 ? (
+          <p className="journey-note">
+            {pendingSignatures(tx).length === 1
+              ? t("sign.pendingOne", { who: t(roleKey(pendingSignatures(tx)[0].role)) })
+              : t("sign.pendingMany", { count: pendingSignatures(tx).length })}
+          </p>
+        ) : null}
+      </section>
+
+      {/* Delivery versus payment, as three plain statements. */}
+      <section className="dvp">
+        <h2>{t("dvp.title")}</h2>
+
+        <div className="dvp-step">
+          <span className="dvp-index">1</span>
+          <div>
+            <div className="dvp-line">
+              <h3>{t("dvp.give")}</h3>
+              <Money amount={quote.paidAmount} asset={asset} />
+            </div>
+            <p className="dvp-who">
+              <PersonName address={request.sellerAddress} />
+            </p>
+            <p className="dvp-body">{t("dvp.giveBody")}</p>
+          </div>
+        </div>
+
+        <div className="dvp-step">
+          <span className="dvp-index">2</span>
+          <div>
+            <div className="dvp-line">
+              <h3>{t("dvp.pay")}</h3>
+              <strong className="dvp-amount">
+                <Money amount={quote.buyerPayment} asset={asset} />
+              </strong>
+            </div>
+            <p className="dvp-who">
+              <PersonName address={request.newBuyerAddress} />
+            </p>
+            <p className="dvp-body">{t("dvp.payBody")}</p>
+            <p className="dvp-sub">
+              {remaining === 1 ? t("dvp.assumesOne") : t("dvp.assumes", { count: remaining })} ·{" "}
+              <Money amount={quote.outstandingAmount} asset={asset} />
+            </p>
+          </div>
+        </div>
+
+        <div className="dvp-step">
+          <span className="dvp-index">3</span>
+          <div>
+            <div className="dvp-line">
+              <h3>{t("dvp.fee")}</h3>
+              <strong className="dvp-fee">
+                <Money amount={quote.developerFee} asset={asset} />
+              </strong>
+            </div>
+            <p className="dvp-who">
+              <PersonName address={request.developerAddress} />
+            </p>
+            <p className="dvp-body">{t("dvp.feeBody")}</p>
+          </div>
+        </div>
+
+        <dl className="dvp-totals">
+          <div>
+            <dt>{t("dvp.netLabel")}</dt>
+            <dd>
+              <Money amount={quote.sellerProceeds} asset={asset} />
+            </dd>
+          </div>
+          <div>
+            <dt>{t("dvp.debtLabel")}</dt>
+            <dd>
+              <Money amount={quote.outstandingAmount} asset={asset} />
+            </dd>
+          </div>
+        </dl>
+        <p className="legal-note">{t("dvp.source")}</p>
+      </section>
+
+      {!request.buyerAccepted && request.allowedActions.includes("CANCEL") ? (
+        <section className="card">
+          <header className="card-head">
+            <h2>{t("transfer.link")}</h2>
+          </header>
+          <CopyLink url={request.shareUrl} body={t("share.transferBody")} next={t("share.transferNext")} />
+        </section>
+      ) : null}
+
+      <Fold title={t("transfer.continuing")}>
         <div className="table-wrap">
           <table>
             <thead>
@@ -135,10 +264,10 @@ export function TransferDetailScreen() {
               </tr>
             </thead>
             <tbody>
-              {request.quote.remainingInstallments.map((installment) => (
+              {quote.remainingInstallments.map((installment) => (
                 <tr key={installment.index}>
                   <td>{installment.index}</td>
-                  <td>{formatIsoDate(installment.dueDate)}</td>
+                  <td>{formatIsoDate(installment.dueDate, locale)}</td>
                   <td>
                     <Money amount={installment.amount} asset={asset} />
                   </td>
@@ -147,74 +276,39 @@ export function TransferDetailScreen() {
             </tbody>
           </table>
         </div>
-      </Card>
+      </Fold>
+
       {position ? (
-        <Card title={t("transfer.original")}>
+        <Fold title={t("transfer.original")}>
           <p>
-            {t("transfer.fingerprint")} <code className="fingerprint">{position.agreementHash}</code>
+            {t("transfer.fingerprint")} <Fingerprint value={position.agreementHash} />
           </p>
-          <button
-            type="button"
-            className="button"
-            onClick={() => void run(async () => {
-              window.open(await sdk.getDocumentUrl(position.document.id), "_blank", "noopener");
-            })}
-          >
-            {t("detail.viewDoc")}
-          </button>
-          {auth?.address === position.holderAddress ? (
-            <Link className="button" to={`/positions/${position.id}`}>
-              {t("transfer.viewPosition")}
-            </Link>
-          ) : null}
-        </Card>
+          <div className="button-row">
+            <button
+              type="button"
+              className="button quiet"
+              onClick={() =>
+                void run(async () => {
+                  window.open(await sdk.getDocumentUrl(position.document.id), "_blank", "noopener");
+                })
+              }
+            >
+              <Icon name="document" size={17} />
+              {t("detail.viewDoc")}
+            </button>
+            {auth?.address === position.holderAddress ? (
+              <Link className="button quiet" to={`/positions/${position.id}`}>
+                {t("transfer.viewPosition")}
+              </Link>
+            ) : null}
+          </div>
+        </Fold>
       ) : (
         <p className="muted">{t("transfer.unavailable")}</p>
       )}
+
       <ErrorNote error={error} />
-      <div className="button-row">
-        {request.allowedActions.includes("ACCEPT") ? (
-          <button type="button" className="button primary" data-testid="accept-transfer" disabled={pending} onClick={() => void run(async () => setRequest(await sdk.acceptTransfer(request.id)))}>
-            {t("transfer.accept")}
-          </button>
-        ) : null}
-        {request.allowedActions.includes("APPROVE") ? (
-          <button type="button" className="button primary" data-testid="approve-transfer" disabled={pending} onClick={() => void run(async () => setRequest(await sdk.approveTransfer(request.id)))}>
-            {t("transfers.approve")}
-          </button>
-        ) : null}
-        {request.allowedActions.includes("REJECT") ? (
-          <button type="button" className="button danger" disabled={pending} onClick={() => void run(async () => setRequest(await sdk.rejectTransfer(request.id)))}>
-            {t("transfers.reject")}
-          </button>
-        ) : null}
-        {request.allowedActions.includes("CANCEL") ? (
-          <button type="button" className="button" disabled={pending} onClick={() => void run(async () => setRequest(await sdk.cancelTransfer(request.id)))}>
-            {t("transfer.cancel")}
-          </button>
-        ) : null}
-        {request.allowedActions.includes("START_SETTLEMENT") ? (
-          <button
-            type="button"
-            className="button primary"
-            data-testid="start-settlement"
-            disabled={pending}
-            onClick={() =>
-              void run(async () => {
-                const walletContext = await ensureAccount();
-                const next = await sdk.prepareTransfer(request.id, {
-                  walletContext,
-                  expectedRevision: request.quote.revision,
-                });
-                setTx(next);
-                setRequest(await sdk.getTransferRequest(request.id));
-              })
-            }
-          >
-            {pending ? t("detail.preparing") : t("transfer.prepare")}
-          </button>
-        ) : null}
-      </div>
+
       {tx ? (
         <SigningPanel
           session={tx}
@@ -224,6 +318,127 @@ export function TransferDetailScreen() {
           }}
         />
       ) : null}
+
+      {request.allowedActions.includes("REJECT") || request.allowedActions.includes("CANCEL") ? (
+        <div className="quiet-action">
+          {request.allowedActions.includes("REJECT") ? (
+            <button
+              type="button"
+              className="link-button danger"
+              disabled={pending}
+              onClick={() => void run(async () => setRequest(await sdk.rejectTransfer(request.id)))}
+            >
+              {t("transfers.reject")}
+            </button>
+          ) : null}
+          {request.allowedActions.includes("CANCEL") ? (
+            <button
+              type="button"
+              className="link-button"
+              disabled={pending}
+              onClick={() => void run(async () => setRequest(await sdk.cancelTransfer(request.id)))}
+            >
+              {t("transfer.cancel")}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      <PrimaryAction
+        request={request}
+        pending={pending}
+        onAccept={() => void run(async () => setRequest(await sdk.acceptTransfer(request.id)))}
+        onApprove={() => void run(async () => setRequest(await sdk.approveTransfer(request.id)))}
+        onStart={() =>
+          void run(async () => {
+            const walletContext = await ensureAccount();
+            const next = await sdk.prepareTransfer(request.id, {
+              walletContext,
+              expectedRevision: request.quote.revision,
+            });
+            setTx(next);
+            setRequest(await sdk.getTransferRequest(request.id));
+          })
+        }
+      />
     </Page>
   );
+}
+
+/**
+ * One primary action, pinned to the bottom. Which one it is follows the order
+ * the protocol allows: accept, then approve, then settle. Signing itself has
+ * its own panel, so it is deliberately not duplicated here.
+ */
+function PrimaryAction({
+  request,
+  pending,
+  onAccept,
+  onApprove,
+  onStart,
+}: {
+  request: TransferRequest;
+  pending: boolean;
+  onAccept: () => void;
+  onApprove: () => void;
+  onStart: () => void;
+}) {
+  const { t } = useI18n();
+  const allowed = request.allowedActions;
+
+  if (allowed.includes("ACCEPT")) {
+    return (
+      <ActionBar>
+        <button
+          type="button"
+          className="button primary block"
+          data-testid="accept-transfer"
+          disabled={pending}
+          onClick={onAccept}
+        >
+          <Icon name="check" size={19} />
+          {t("transfer.accept")}
+        </button>
+      </ActionBar>
+    );
+  }
+  if (allowed.includes("APPROVE")) {
+    return (
+      <ActionBar>
+        <button
+          type="button"
+          className="button primary block"
+          data-testid="approve-transfer"
+          disabled={pending}
+          onClick={onApprove}
+        >
+          <Icon name="check" size={19} />
+          {t("transfers.approve")}
+        </button>
+      </ActionBar>
+    );
+  }
+  if (allowed.includes("START_SETTLEMENT")) {
+    return (
+      <ActionBar>
+        <button
+          type="button"
+          className="button primary block"
+          data-testid="start-settlement"
+          disabled={pending}
+          onClick={onStart}
+        >
+          <Icon name="swap" size={19} />
+          {pending ? t("detail.preparing") : t("transfer.prepare")}
+        </button>
+      </ActionBar>
+    );
+  }
+  return null;
+}
+
+function roleKey(role: "DEVELOPER" | "BUYER" | "SELLER"): MessageKey {
+  if (role === "DEVELOPER") return "role.developer";
+  if (role === "SELLER") return "transfer.seller";
+  return "transfer.newBuyer";
 }

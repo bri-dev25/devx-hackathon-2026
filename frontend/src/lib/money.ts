@@ -97,3 +97,37 @@ export function formatRatio(part: Amount, total: Amount, locale: "es" | "en" | "
 }
 
 export const ADA_DISPLAY = { id: "lovelace", symbol: "ADA", decimals: 6 } as const;
+
+/**
+ * Display formatter for financial figures.
+ *
+ * `formatAmount` is exact: it prints every decimal the SDK sent, which is right
+ * for a schedule row but produces things like "113.304,999994" on a metric tile.
+ * This rounds to `maxFractionDigits` (2 by default) for display only, in integer
+ * arithmetic — the caller keeps the exact `Amount` and still sends that to the SDK.
+ */
+export function formatAmountDisplay(
+  amount: Amount,
+  decimals: number,
+  locale: "es" | "en" | "pt" = "es",
+  maxFractionDigits = 2,
+): string {
+  if (!/^\d+$/.test(amount) || !Number.isInteger(decimals) || decimals < 0) return amount;
+  if (decimals <= maxFractionDigits) return formatAmountForLocale(amount, decimals, locale);
+
+  // Round half-up at the cut point without ever going through a float.
+  const drop = decimals - maxFractionDigits;
+  const divisor = 10n ** BigInt(drop);
+  const value = BigInt(amount);
+  const remainder = value % divisor;
+  let rounded = value / divisor;
+  if (remainder * 2n >= divisor) rounded += 1n;
+
+  return formatAmountForLocale(rounded.toString(), maxFractionDigits, locale);
+}
+
+/** True when `formatAmountDisplay` had to hide precision the SDK sent. */
+export function isRounded(amount: Amount, decimals: number, maxFractionDigits = 2): boolean {
+  if (!/^\d+$/.test(amount) || decimals <= maxFractionDigits) return false;
+  return BigInt(amount) % 10n ** BigInt(decimals - maxFractionDigits) !== 0n;
+}
