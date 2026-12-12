@@ -14,19 +14,57 @@ describe("property presentation", () => {
     const caballito = propertyProfile("Fragata Sarmiento 62 · Caballito");
 
     expect(rojas.mapsQuery).toBe("Rojas 1798, Villa Crespo, Buenos Aires");
-    expect(rojas.photo).toBe("/images/palermo-residence.jpg");
+    expect(rojas.photo).toBe("/images/belgrano-gardens.jpg");
     expect(rojas.listingUrl).toContain("remax.com.ar");
     expect(rojas.delivery.es).toBe("Julio 2028");
 
     expect(besares.mapsQuery).toBe("Besares y Vuelta de Obligado, Núñez, Buenos Aires");
     expect(besares.photo.startsWith("/images/")).toBe(true);
-    expect(besares.refuerzo?.es).toContain("15%");
 
     expect(rivera.street).toBe("Dr. Pedro Ignacio Rivera 2900");
     expect(rivera.source.es).toBe("RE/MAX Platino");
     expect(caballito.street).toBe("Fragata Sarmiento 62");
     expect(caballito.source.es).toContain("RE/MAX Urbana");
     expect(JSON.stringify(rojas)).not.toMatch(/Briones|Grupo/);
+  });
+
+  it("shows only daylight photographs", () => {
+    // The brief asks for bright, contemporary architecture. palermo-residence.jpg
+    // is a dusk shot — dark facade, blue-hour sky — so it is out of rotation until
+    // daylight replacements land. See frontend/DESIGN.md.
+    const profiles = [
+      propertyProfile("Rojas 1798 · Villa Crespo"),
+      propertyProfile("Besares 2300 · Núñez"),
+      propertyProfile("Dr. Pedro Ignacio Rivera 2900 · Belgrano"),
+      propertyProfile("Fragata Sarmiento 62 · Caballito"),
+      propertyProfile("Sin referencia"),
+    ];
+    for (const profile of profiles) {
+      expect(profile.photo).not.toContain("palermo-residence");
+      expect(profile.photo.startsWith("/images/")).toBe(true);
+    }
+  });
+
+  it("quotes no contract term the protocol does not model", () => {
+    // Contract v2.1 has fixed instalments: no CAC indexation, no semi-annual
+    // top-ups (docs/DECISIONS.md D09). Listing marketing must not imply otherwise.
+    const profiles = [
+      propertyProfile("Rojas 1798 · Villa Crespo"),
+      propertyProfile("Besares 2300 · Núñez"),
+      propertyProfile("Dr. Pedro Ignacio Rivera 2900 · Belgrano"),
+      propertyProfile("Fragata Sarmiento 62 · Caballito"),
+    ];
+    for (const profile of profiles) {
+      expect(JSON.stringify(profile)).not.toMatch(/CAC|refuerzo|top-up/i);
+    }
+  });
+
+  it("carries no money beyond the reference asking price", () => {
+    // Everything a holder owes or has paid comes from the SDK, never from here.
+    const profile = propertyProfile("Rojas 1798 · Villa Crespo");
+    expect(Object.keys(profile).sort()).toEqual(
+      ["delivery", "listed", "listingUrl", "mapsQuery", "name", "photo", "source", "specs", "street"],
+    );
   });
 });
 

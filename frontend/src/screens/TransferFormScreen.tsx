@@ -158,7 +158,7 @@ export function TransferFormScreen() {
       ) : null}
       {createdUrl && createdId ? (
         <Card title={t("transfer.link")}>
-          <CopyLink url={createdUrl} />
+          <CopyLink url={createdUrl} body={t("share.transferBody")} next={t("share.transferNext")} />
           <Link className="button" to={`/transfers/${createdId}`}>
             {t("transfer.openRequest")}
           </Link>

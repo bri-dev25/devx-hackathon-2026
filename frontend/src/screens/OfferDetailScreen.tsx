@@ -67,8 +67,7 @@ export function OfferDetailScreen() {
         <span className="muted">{t("offer.created", { when: formatTimestamp(offer.createdAt) })}</span>
       </div>
       <Card title={t("offer.link")}>
-        <CopyLink url={offer.shareUrl} />
-        <p className="muted">{t("offer.linkHint")}</p>
+        <CopyLink url={offer.shareUrl} body={t("share.offerBody")} next={t("share.offerNext")} />
       </Card>
       <Card
         title={t("offer.contract")}

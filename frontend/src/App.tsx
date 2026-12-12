@@ -1,11 +1,11 @@
-import { Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { Outlet, Route, Routes } from "react-router-dom";
 
 import { AppProvider, useApp } from "./app/AppContext";
 import { Shell } from "./components/Shell";
 import { Loading, Page } from "./components/ui";
 import { useI18n } from "./i18n/LanguageProvider";
 import { ConnectScreen } from "./screens/ConnectScreen";
-import { HomeScreen } from "./screens/HomeScreen";
+import { LandingScreen } from "./screens/LandingScreen";
 import { OfferDetailScreen } from "./screens/OfferDetailScreen";
 import { OfferFormScreen } from "./screens/OfferFormScreen";
 import { OffersScreen } from "./screens/OffersScreen";
@@ -47,12 +47,20 @@ function Gate() {
   return <Outlet />;
 }
 
+/**
+ * "/" is the commercial landing for a visitor and the portfolio for a holder.
+ * Same route either way, so a shared link keeps working once the person signs in.
+ *
+ * A signed-in holder gets the same list as /positions rather than a separate
+ * dashboard: two screens showing the same contracts in two shapes was the main
+ * source of duplicated figures.
+ */
 function HomeRoute() {
   const { booting, session } = useApp();
   const { t } = useI18n();
   if (booting) return <Loading label={t("loading.session")} />;
-  if (!session) return <Navigate to="/connect" replace />;
-  return <HomeScreen />;
+  if (!session) return <LandingScreen />;
+  return <PositionsScreen />;
 }
 
 function Missing() {

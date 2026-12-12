@@ -19,6 +19,8 @@ type DemoControls = {
   switchActor: (actorId: ActorId) => Promise<void>;
   reset: () => Promise<void>;
   setFault: (fault: DemoFault | null) => void;
+  /** Store changes, so the guided run can retick itself without a reload. */
+  subscribe: (listener: () => void) => () => void;
   armSignatureRejection: () => void;
   exitDemo: () => void;
 };
@@ -174,6 +176,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
         } else if (existing) {
           await services.sdk.logout();
         }
+        // Demo mode signs itself in. Asking a visitor to pick an identity
+        // before anything is on screen is the step where the demo lost them.
+        if (services.demo && !cancelled) {
+          const current = await services.sdk.getSession();
+          if (!current) {
+            try {
+              await services.demo.wallet.connect("demo");
+              await refreshWallet();
+              await login();
+            } catch {
+              /* the visitor can still pick an identity by hand */
+            }
+          }
+        }
         if (!cancelled) setWallets(await services.wallet.listAvailableWallets());
       } finally {
         if (!cancelled) setBooting(false);
@@ -239,6 +255,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         sessionStorage.removeItem(ADDRESS_STORAGE_KEY);
         openMode("demo", "/connect");
       },
+      subscribe: (listener) => services.demo?.store.subscribe(listener) ?? (() => {}),
       setFault: (next) => {
         if (services.demo) services.demo.store.fault = next;
       },
@@ -264,7 +281,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     logout,
     ensureAccount,
     signTx,
-    enterDemo: () => openMode("demo", "/"),
+    enterDemo: () => openMode("demo", "/positions"),
     demo,
   };
 
