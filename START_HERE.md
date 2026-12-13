@@ -1,5 +1,9 @@
 # Handoff ChatGPT → Codex
 
+Para retomar la implementación del Protocol SDK, empezá por el
+[registro de progreso](docs/PROTOCOL_SDK_HANDOFF.md). Ahí están los commits,
+las pruebas ejecutadas y el siguiente paso reproducible.
+
 Paquete consolidado al 11/12/2026. La documentación y los tipos están incorporados al repositorio. El `AGENTS.md` original del scaffold se conserva y se amplía con las instrucciones del producto. Este paquete no contiene una aplicación ni un repo inicializado; no sustituir el scaffold de cardano-init ni cambiar su primer commit. Si ya existen carpetas con esos nombres, integrar cambios manualmente o con Codex. Los tipos v2.1 deben revisarse con Bri antes de congelarse.
 
 ## Instrucción para iniciar en Codex

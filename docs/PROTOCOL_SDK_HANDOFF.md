@@ -54,7 +54,7 @@ en el frontend queda pendiente de coordinación con Bri.
   indexador y blueprint. La suite se detuvo después en `npm install` de
   off-chain con `Invalid Version` en Arborist. Los paquetes instalados ya
   compilan. Reintentar con el modo de dependencias preinstaladas.
-- También pasaron las 24 pruebas del validador Aiken.
+- También pasaron las 24 pruebas del validador Aiken y las 20 del frontend.
 - El usuario puso `DEMETER_API_KEY` en el `.env` ignorado por Git. Una consulta
   de solo lectura al endpoint documentado de Demeter Preprod con el header
   `project_id` devolvió **HTTP 401**, con `INDEXER_URL` vacío. La clave aún no
