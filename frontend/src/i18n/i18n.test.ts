@@ -49,10 +49,9 @@ describe("design tokens", () => {
     }
   });
 
-  it("uses Plus Jakarta Sans everywhere and Source Code Pro for identifiers only", () => {
-    expect(css()).toContain("Plus Jakarta Sans");
+  it("uses Source Code Pro for identifiers only", () => {
     expect(css()).toContain("Source Code Pro");
-    expect(css()).not.toMatch(/Poppins|Georgia|Fraunces|Newsreader|Palatino|Iowan/);
+    expect(css()).not.toMatch(/Georgia|Fraunces|Newsreader|Palatino|Iowan/);
   });
 
   it("uses flat surfaces: gradients belong to the page backdrop only", () => {
@@ -90,5 +89,54 @@ describe("design tokens", () => {
     // building shot. The one remaining image is the public landing's preview.
     const screens = readFileSync(path.join(process.cwd(), "src/components/ContractCard.tsx"), "utf8");
     expect(screens).not.toMatch(/<img|background-image|\/images\//);
+  });
+});
+
+describe("the operating app's sheet", () => {
+  const css = () => readFileSync(path.join(process.cwd(), "src/luxury/luxury.css"), "utf8");
+  const html = () => readFileSync(path.join(process.cwd(), "index.html"), "utf8");
+
+  it("declares the palette as tokens on the app root", () => {
+    const sheet = css();
+    const root = sheet.slice(sheet.indexOf(".lux {"), sheet.indexOf("}", sheet.indexOf(".lux {")));
+    for (const hex of [
+      "#0F172A", // ink
+      "#78716C", // stone
+      "#A8A29E", // stone, lighter
+      "#FFFFFF", // ivory
+      "#1D4ED8", // cobalt
+      "#0F766E", // verified teal
+    ]) {
+      expect(root).toContain(hex);
+    }
+  });
+
+  it("uses Poppins for the interface and Source Code Pro for identifiers", () => {
+    expect(css()).toContain('"Poppins"');
+    expect(css()).toContain('"Source Code Pro"');
+    expect(html()).toContain("family=Poppins");
+    expect(html()).toContain("family=Source+Code+Pro");
+  });
+
+  it("pins the skyline bottom right behind the veil", () => {
+    expect(css()).toContain('--bgimg: url("/bg-edificios.jpg")');
+    expect(css()).toContain("var(--bgimg) right bottom / cover no-repeat fixed");
+    expect(css()).toContain("linear-gradient(105deg, rgba(248, 250, 252, 0.92)");
+  });
+
+  it("stays out of the older sheet's way", () => {
+    // Every rule is scoped, so the workspace screens keep their own look.
+    const selectors = css()
+      .split("\n")
+      .filter((line) => line.includes("{") && !line.trim().startsWith("@") && !line.trim().startsWith("/*"))
+      .map((line) => line.slice(0, line.indexOf("{")).trim())
+      .filter(Boolean);
+    for (const selector of selectors) {
+      expect(selector.startsWith(".lux")).toBe(true);
+    }
+  });
+
+  it("has no progress element or bar", () => {
+    expect(css()).not.toMatch(/\bprogress\b/);
   });
 });

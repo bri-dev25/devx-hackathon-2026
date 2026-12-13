@@ -9,6 +9,7 @@ import { AccountScreen } from "./screens/AccountScreen";
 import { ConnectScreen } from "./screens/ConnectScreen";
 import { HomeScreen } from "./screens/HomeScreen";
 import { LandingScreen } from "./screens/LandingScreen";
+import { LuxuryApp } from "./luxury/LuxuryApp";
 import { OfferDetailScreen } from "./screens/OfferDetailScreen";
 import { OfferFormScreen } from "./screens/OfferFormScreen";
 import { OffersScreen } from "./screens/OffersScreen";
@@ -24,8 +25,13 @@ export function App() {
     <AppProvider>
       <WorkspaceProvider>
         <Routes>
+          {/* The operating app. It carries its own chrome, so it sits outside
+              the workspace shell rather than inside it. */}
+          <Route index element={<LuxuryApp />} />
           <Route element={<Shell />}>
-            <Route index element={<HomeRoute />} />
+            {/* The earlier workspace, still reachable: it covers issuing and
+                activating an offer, which the operating app does not. */}
+            <Route path="/inicio" element={<HomeRoute />} />
             <Route path="/connect" element={<ConnectScreen />} />
             {/* Kept out of the main flow, for a later commercial stage. */}
             <Route path="/landing" element={<LandingScreen />} />

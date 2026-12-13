@@ -199,3 +199,59 @@ Below `860px` the image scales up until the towers reach the text column, so
 the veil holds at `.96` across the first 42% before it clears. This is the one
 place a gradient is allowed; `i18n.test.ts` asserts every other surface stays
 flat.
+
+---
+
+# The operating app
+
+`/` is the operating app: one floating card, two steps, two operations. Its
+sheet is `src/luxury/luxury.css`, every rule scoped under `.lux` so the earlier
+workspace screens — which still cover issuing and activating an offer, at
+`/inicio` and below — keep their own look. `i18n.test.ts` asserts that scoping.
+
+**Type.** Poppins for the interface, Source Code Pro only for addresses, key
+hashes and transaction hashes.
+
+**Palette.** Ink `#0F172A`, stone `#78716C` / `#A8A29E`, ivory `#FFFFFF`,
+cobalt `#1D4ED8` for the primary action, verified teal `#0F766E` for a signature
+that is in. No progress bars.
+
+**Background.** `public/bg-edificios.jpg`, `right bottom / cover / no-repeat /
+fixed`, over two radial washes and a 56px grid, under a fixed `.veil` that holds
+the left side readable and clears to the right so the towers show.
+
+## What the screen reads from the protocol
+
+Nothing on screen is decided by the layout. Every state comes from the
+integration contract:
+
+| On screen | Source |
+|---|---|
+| The role in the wallet pill | the authenticated address against `holderAddress`, `developerAddress` and the request's `newBuyerAddress` |
+| Instalment amount | `position.nextInstallment.amount` — shown, never asked for |
+| "Firmar con Lace" enabled | `position.allowedActions` |
+| The three signature rows | `session.requiredSignatures` (`SELLER` / `DEVELOPER` / `BUYER`) and their `signed` flag |
+| Which row this account may act on | `transfer.allowedActions` and `session.canSign` |
+| The receipt hash and its explorer link | `session.txHash`, linked only in live mode (`lib/explorer.ts`) |
+
+The role picker in the top bar exists **only in sample mode**. On Preprod the
+role is detected and there is nothing to choose.
+
+## Where the design and the protocol disagree
+
+Kept as the protocol has it, and listed here rather than worked around:
+
+1. **The design signs in the order Holder → Developer → Buyer.** The protocol
+   needs the buyer to *accept* before the developer approves, so the rows show
+   the real reason each one is blocked instead of a fixed queue. The three rows
+   themselves are right: they are the transaction's three required signatures.
+2. **The design shows a Lace dialog for every step.** Accepting and approving
+   are administrative, not signatures, so they run from the row without one.
+   Only a real transaction opens the wallet dialog.
+3. **The design lets the instalment amount be typed.** The schedule fixes it,
+   so the field shows the contract's figure and is read-only.
+4. **The design hard-codes `USD` and a 2% fee.** Amounts carry the asset the
+   contract is denominated in, and the fee comes from `transferFeeBps`.
+5. **The design's four units are local data.** Only `propertyReference` is on
+   chain; neighbourhood, layout and delivery live in `src/luxury/units.ts` and
+   are matched to a position by a keyword in that reference.

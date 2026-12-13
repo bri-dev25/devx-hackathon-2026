@@ -91,7 +91,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         ]);
         setOffers(nextOffers);
         setTransfers(nextTransfers);
-        setPositions(await withIssued(sdk, held, nextOffers));
+        setPositions(await withIssued(sdk, held, nextOffers, nextTransfers));
         setError(null);
       } catch (caught) {
         setError(caught);
@@ -175,10 +175,15 @@ async function withIssued(
   sdk: ProtocolSDK,
   held: PositionSummary[],
   offers: Offer[],
+  transfers: TransferRequest[] = [],
 ): Promise<PositionSummary[]> {
   const known = new Set(held.map((item) => item.id));
-  const missing = offers
-    .map((offer) => offer.positionId)
+  // Own offers carry the position they activated, and a transfer request
+  // carries the position being handed over. The contract permits
+  // `getPosition` to the issuer, the holder and the designated new buyer, so
+  // each of those reads is allowed; without the transfer side, the incoming
+  // buyer had a request waiting and no contract on screen to act on.
+  const missing = [...offers.map((offer) => offer.positionId), ...transfers.map((item) => item.positionId)]
     .filter((id): id is ID => Boolean(id) && !known.has(id as ID));
   if (missing.length === 0) return held;
   const extra = await Promise.all(

@@ -23,14 +23,41 @@ describe("demo screens", () => {
     cleanup();
   });
 
-  it("opens the application at the root, not a marketing page", async () => {
-    // Sample data signs itself in, so "/" is the dashboard from the first
+  it("opens the operating app at the root, not a marketing page", async () => {
+    // Sample data signs itself in, so "/" is the position from the first
     // paint. No "see the demo" step stands between a visitor and the product.
     await boot("/");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Hola,");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Tu posición contractual");
     expect(screen.queryByTestId("repo-link")).toBeNull();
-    // The environment is stated, and the real one is one control away.
-    expect(screen.getAllByText("Datos de prueba").length).toBeGreaterThan(0);
+    // The instrument, its seal and the legal wording the product must use.
+    expect(screen.getByText("Instrumento de Posición Contractual")).toBeTruthy();
+    expect(screen.getByText("Verificado on-chain")).toBeTruthy();
+    expect(
+      screen.getByText("Posición contractual digital respaldada por documentación legal."),
+    ).toBeTruthy();
+    // Both operations are offered, and the environment is named.
+    expect(screen.getByRole("button", { name: "Pagar cuota" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Cesión DvP" })).toBeTruthy();
+    expect(screen.getByText(/Preprod · Datos de prueba/)).toBeTruthy();
+  }, 20000);
+
+  it("names the role from the connected address, not from a picker", async () => {
+    await boot("/");
+    // Sample data signs in as the developer, and the position it issued says
+    // so: the pill reads the role off the address, nothing is chosen.
+    expect(await screen.findByText("Desarrolladora", {}, { timeout: 15000 })).toBeTruthy();
+    // Amounts carry the asset the contract is denominated in, test tUSD here.
+    expect(screen.getAllByText(/tUSD/).length).toBeGreaterThan(0);
+  }, 20000);
+
+  it("fixes the instalment amount from the schedule", async () => {
+    await boot("/");
+    const amount = document.querySelector<HTMLInputElement>(".lux .fld input.num");
+    expect(amount).toBeTruthy();
+    // The protocol pays the next instalment of the contract. The field shows
+    // that figure and does not invite a different one.
+    expect(amount?.readOnly).toBe(true);
+    expect(amount?.value).toMatch(/tUSD/);
   }, 20000);
 
   it("carries a private link through sign-in", async () => {
@@ -57,8 +84,8 @@ describe("demo screens", () => {
   }, 20000);
 
   it("opens the holder's dashboard with the figures the SDK reported", async () => {
-    // Demo mode signs itself in, so "/" is already the dashboard.
-    await boot("/?mode=demo");
+    // The earlier workspace keeps issuing and activation; "/" is the app.
+    await boot("/inicio?mode=demo");
 
     // The identity switcher is the only way roles change: there is no global
     // role selector, and the menu is derived from the contracts themselves.
@@ -86,7 +113,7 @@ describe("demo screens", () => {
   }, 30000);
 
   it("marks the environment on every screen", async () => {
-    await boot("/?mode=demo");
+    await boot("/inicio?mode=demo");
     const chips = await screen.findAllByText("Datos de prueba", {}, { timeout: 15000 });
     expect(chips.length).toBeGreaterThan(0);
   }, 20000);
