@@ -488,12 +488,19 @@ contracts.
 
 ## Team
 
-**Brigitte Aponte** — product, frontend and design; from 12 December also the on-chain
-validators, the off-chain bindings and the integration.
+Two people, one contract between them.
 
-**Luis Utrera** — initial architecture, the integration contract (`sdk/types.ts`,
-`sdk/protocol.ts`, `docs/frontend-integration-contract.md`) and the Preprod scaffold. No longer
-active on the project; the interfaces defined there are still what the system is built on.
+**Brigitte Aponte** — product, design and frontend: the landing, the operating app, the CIP-30
+integration and the whole signing experience. Also the on-chain validators, the off-chain
+bindings and the Preprod integration.
+
+**Luis Utrera** — architecture and the integration contract (`sdk/types.ts`, `sdk/protocol.ts`,
+`docs/frontend-integration-contract.md`), plus the Preprod scaffold. Those interfaces are what
+the system is still built on: every permission in the app crosses them.
+
+The typed contract is why the two halves could be built in parallel and still meet. It is
+documented in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and
+[`docs/DECISIONS.md`](docs/DECISIONS.md).
 
 The repository was scaffolded with `cardano-init`, and built with AI coding assistants
 (Cursor, Claude Code), as the hackathon rules allow.
