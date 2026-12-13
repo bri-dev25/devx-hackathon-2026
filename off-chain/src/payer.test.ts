@@ -90,7 +90,11 @@ describe("payerSnapshotFromWalletContext", () => {
   it("checks every claimed output against the configured Preprod provider", async () => {
     const payer = payerSnapshotFromWalletContext(context(), address);
     const fetcher = {
-      fetchAddressUTxOs: async () => [...payer.utxos],
+      fetchAddressUTxOs: async () => payer.utxos.map((utxo) => ({
+        ...utxo,
+        // Blockfrost-compatible providers may return null for absent scripts.
+        output: { ...utxo.output, scriptHash: null },
+      })),
     } as never;
     await expect(validatePayerSnapshotOnChain(payer, fetcher)).resolves.toBe(payer);
     await expect(

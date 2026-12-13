@@ -110,10 +110,10 @@ function assertOwned(
 function sameOutput(left: UTxO, right: UTxO): boolean {
   if (
     left.output.address !== right.output.address ||
-    left.output.dataHash !== right.output.dataHash ||
-    left.output.plutusData !== right.output.plutusData ||
-    left.output.scriptRef !== right.output.scriptRef ||
-    left.output.scriptHash !== right.output.scriptHash
+    (left.output.dataHash ?? undefined) !== (right.output.dataHash ?? undefined) ||
+    (left.output.plutusData ?? undefined) !== (right.output.plutusData ?? undefined) ||
+    (left.output.scriptRef ?? undefined) !== (right.output.scriptRef ?? undefined) ||
+    (left.output.scriptHash ?? undefined) !== (right.output.scriptHash ?? undefined)
   ) {
     return false;
   }

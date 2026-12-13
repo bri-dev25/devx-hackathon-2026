@@ -186,15 +186,17 @@ INDEXER_URL="$API_URL" node integration.test.mjs
 
 # Run any off-chain or fullstack component's suite against this devnet too. Its
 # integration tests pick up INDEXER_URL and self-skip when no devnet is set.
-for component in off-chain backend protocol; do
+integration_status=0
+for component in backend off-chain protocol; do
   if [ -f "../$component/Justfile" ]; then
     echo "Running $component integration tests against the devnet ..."
     if [ "${CARDANO_INIT_TEST_PREINSTALLED:-0}" = "1" ]; then
       INDEXER_URL="$API_URL" YACI_ADMIN_URL="http://localhost:10000" \
-        npm --prefix "../$component" test
+        npm --prefix "../$component" test || integration_status=$?
     else
       INDEXER_URL="$API_URL" YACI_ADMIN_URL="http://localhost:10000" \
-        just -f "../$component/Justfile" test
+        just -f "../$component/Justfile" test || integration_status=$?
     fi
   fi
 done
+exit "$integration_status"

@@ -55,6 +55,13 @@ en el frontend queda pendiente de coordinación con Bri.
   off-chain con `Invalid Version` en Arborist. Los paquetes instalados ya
   compilan. Reintentar con el modo de dependencias preinstaladas.
 - También pasaron las 24 pruebas del validador Aiken y las 20 del frontend.
+- El reintento con dependencias preinstaladas completó las **16 pruebas
+  off-chain**, incluida Settings en Yaci. En el escenario HTTP funcionaron
+  la creación de tres wallets, la autenticación, la privacidad de documentos
+  y la creación de oferta. Falló la preparación de la activación en la
+  comprobación del snapshot del pagador. MeshJS puede devolver `null` como
+  hash de script ausente desde el indexador y `undefined` desde CBOR. Se
+  normalizaron esos valores; queda verificarlo con otra corrida.
 - El usuario puso `DEMETER_API_KEY` en el `.env` ignorado por Git. Una consulta
   de solo lectura al endpoint documentado de Demeter Preprod con el header
   `project_id` devolvió **HTTP 401**, con `INDEXER_URL` vacío. La clave aún no
