@@ -21,7 +21,7 @@
   <img alt="Cardano" src="https://img.shields.io/badge/Cardano-Preprod-1D4ED8">
   <img alt="MeshJS" src="https://img.shields.io/badge/MeshJS-2.0.1-1D4ED8">
   <img alt="React" src="https://img.shields.io/badge/React-19-C2562B">
-  <img alt="tests" src="https://img.shields.io/badge/tests-112%20passing-0F766E">
+  <img alt="tests" src="https://img.shields.io/badge/tests-116%20passing-0F766E">
 </p>
 
 <p align="center">
@@ -317,6 +317,9 @@ so, and the validator does not accept the first as a substitute for the second.
 
 The datum on chain, read back from the UTxO:
 
+Open [the app on Preprod](https://andiamo-pozo.vercel.app/app) with one of those two accounts
+and it is this contract you are looking at, read live from the UTxO above.
+
 | Field | Value |
 |---|---|
 | `position_id` | `ROJAS1798-4B` |
@@ -378,7 +381,7 @@ cp .env.example .env          # the Preprod provider key goes here; blank is fin
 
 ```bash
 just build                    # compiles the validators, writes blueprint/plutus.json, bundles the app
-just test                     # 112 tests across the three components
+just test                     # 116 tests across the three components
 just frontend                 # http://localhost:5173
 ```
 
@@ -433,7 +436,7 @@ Measured on 2026-12-13 by running the commands below.
 |---|---|---|
 | Validators | `aiken check` | **28 checks, 0 errors, 0 warnings** |
 | Off-chain | `npm test` in `off-chain/` | **20 passed**, 1 skipped (devnet) |
-| Frontend | `npm test` in `frontend/` | **64 passed** |
+| Frontend | `npm test` in `frontend/` | **68 passed**, 4 of them against live Preprod |
 | Types | `npm run typecheck` | clean, every package |
 | Build | `just build` | ✅ |
 
@@ -458,8 +461,10 @@ The frontend suite covers permissions (a buyer sees no issued positions; no sess
   settling a transfer are built and tested, but not yet submitted. A passing unit test is not a
   confirmed transaction, and this README does not present one as the other.
 - **The devnet E2E test skips** without `yaci-devkit` installed.
-- `createLiveProtocolSDK()` still returns an unavailable service: live mode connects a wallet and
-  reads the network, but the protocol calls behind it are not yet wired to the builders.
+- **Live mode reads the chain but does not write to it.** The app shows the real position, its
+  datum and its UTxO reference; paying an instalment and settling a transfer are built and tested
+  in `off-chain/src/position.ts` but are not yet wired through the app, and those calls say so
+  instead of pretending.
 - Insufficient-funds handling is surfaced from the provider, not yet exercised against a drained
   wallet on Preprod.
 
@@ -471,8 +476,8 @@ The frontend suite covers permissions (a buyer sees no issued positions; no sess
 atomic transfer · typed SDK contract · landing and operating app · CIP-30 with challenge signing
 and partial signing · sample service running all eight flows · ES / EN / PT.
 
-**In progress** — live SDK wired to the builders, so the app reads and moves the on-chain
-position · the instalment and settlement transactions that complete the evidence table.
+**In progress** — writing from the app: the instalment and settlement transactions that
+complete the evidence table.
 
 **Planned** — developer onboarding and subscription billing · fiat on-ramp through the
 developer's existing collection process · a regulated dollar stablecoin as the settlement asset ·
