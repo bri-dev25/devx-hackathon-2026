@@ -300,3 +300,79 @@ describe("edge states", () => {
     expect(offers.find((offer) => offer.propertyReference === "Torre Norte · 1A")?.allowedActions).toEqual(["START_ACTIVATION"]);
   });
 });
+
+describe("the issuer's own contracts", () => {
+  it("answers what this account issued, not what it holds", async () => {
+    const { sdk, wallet } = await harness();
+    await login(sdk, wallet, "mock_developer");
+
+    const issued = await sdk.getIssuedPositions();
+    const held = await sdk.getPositions();
+
+    // The developer issued the sample contracts and holds none of them, which
+    // is exactly the case `getPositions` alone could not answer.
+    expect(issued.length).toBeGreaterThan(0);
+    expect(held).toEqual([]);
+    expect(issued.every((position) => position.developerAddress === "mock_developer")).toBe(true);
+    expect(issued.some((position) => position.id === DEMO_POSITION_ID)).toBe(true);
+  });
+
+  it("shows a buyer nothing they did not issue", async () => {
+    const { sdk, wallet } = await harness();
+    await login(sdk, wallet, "mock_buyer_a");
+
+    const issued = await sdk.getIssuedPositions();
+    const held = await sdk.getPositions();
+
+    expect(issued).toEqual([]);
+    expect(held.some((position) => position.id === DEMO_POSITION_ID)).toBe(true);
+    expect(held.every((position) => position.holderAddress === "mock_buyer_a")).toBe(true);
+  });
+
+  it("refuses to answer without a session", async () => {
+    const { sdk } = await harness();
+    await expect(sdk.getIssuedPositions()).rejects.toMatchObject({ code: "UNAUTHENTICATED" });
+  });
+});
+
+describe("the developer's listing link", () => {
+  async function offerWith(url: string | undefined) {
+    const { sdk, wallet } = await harness();
+    await login(sdk, wallet, "mock_developer");
+    const file = new File(["contrato"], "contrato.txt", { type: "text/plain" });
+    const document = await sdk.uploadDocument(file);
+    return sdk.createOffer({
+      propertyReference: "Torre Sur · 3C",
+      propertyUrl: url,
+      buyerAddress: "mock_buyer_b",
+      assetId: "demo-tusd",
+      totalPrice: "3000000",
+      downPayment: "1000000",
+      installments: [{ amount: "2000000", dueDate: "2027-03-01" }],
+      transferFeeBps: 100,
+      contractDocumentId: document.id,
+    });
+  }
+
+  it("keeps an https address as its own field", async () => {
+    const offer = await offerWith("https://vistanorte.example/torre-sur-3c");
+    expect(offer.propertyUrl).toBe("https://vistanorte.example/torre-sur-3c");
+    // The reference stays the reference: the link is no longer smuggled into it.
+    expect(offer.propertyReference).toBe("Torre Sur · 3C");
+  });
+
+  it("is optional", async () => {
+    const offer = await offerWith(undefined);
+    expect(offer.propertyUrl).toBeUndefined();
+  });
+
+  it("refuses an address that would downgrade the connection", async () => {
+    await expect(offerWith("http://vistanorte.example/torre-sur-3c")).rejects.toMatchObject({
+      code: "INVALID_INPUT",
+    });
+  });
+
+  it("refuses something that is not an address at all", async () => {
+    await expect(offerWith("vistanorte.example")).rejects.toMatchObject({ code: "INVALID_INPUT" });
+  });
+});

@@ -23,14 +23,7 @@ export function OfferFormScreen() {
   const [assets, setAssets] = useState<Asset[]>([]);
   const [assetId, setAssetId] = useState("");
   const [propertyReference, setPropertyReference] = useState("");
-  /**
-   * The developer's own published page for the unit, if they have one.
-   *
-   * INTERIM — contract v2.1 has no field for it, so it is appended to
-   * `propertyReference`, which is free text, and read back out of there. A
-   * dedicated optional `propertyUrl` on `OfferTerms` has to be agreed with
-   * Luis before this can be done properly.
-   */
+  /** The developer's own published page for the unit, if they have one. */
   const [originalUrl, setOriginalUrl] = useState("");
   const [buyerAddress, setBuyerAddress] = useState("");
   const [total, setTotal] = useState("100000");
@@ -94,9 +87,8 @@ export function OfferFormScreen() {
             if (trimmedUrl && !isHttpsUrl(trimmedUrl)) return;
             const document = await sdk.uploadDocument(file);
             const offer = await sdk.createOffer({
-              propertyReference: trimmedUrl
-                ? `${propertyReference.trim()} · ${trimmedUrl}`
-                : propertyReference.trim(),
+              propertyReference: propertyReference.trim(),
+              propertyUrl: trimmedUrl || undefined,
               buyerAddress,
               assetId: asset.id,
               totalPrice: totalAmount,

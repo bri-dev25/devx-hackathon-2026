@@ -63,7 +63,7 @@ export function OfferDetailScreen() {
   }
   if (!offer) return <Loading />;
   const status = offerStatus(offer.status);
-  const property = propertyView(offer.propertyReference);
+  const property = propertyView(offer.propertyReference, offer.propertyUrl);
 
   return (
     <Page title={property.name} lede={t("offer.lede")}>

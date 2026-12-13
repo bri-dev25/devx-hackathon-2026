@@ -41,7 +41,8 @@ export interface ProtocolSDK {
   prepareActivation(offerId: ID, input: PrepareTransactionInput): Promise<TransactionSession>;
 
   // Posiciones
-  getPositions(): Promise<PositionSummary[]>;
+  getPositions(): Promise<PositionSummary[]>; // posiciones de las que la identidad actual es titular
+  getIssuedPositions(): Promise<PositionSummary[]>; // posiciones emitidas por la identidad actual
   getPosition(positionId: ID): Promise<Position>;
   quoteInstallment(positionId: ID): Promise<PaymentQuote>;
   prepareInstallmentPayment(positionId: ID, input: PreparePositionTransactionInput): Promise<TransactionSession>;

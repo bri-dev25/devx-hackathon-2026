@@ -68,7 +68,12 @@ que si tu SDK responde distinto, la interfaz cambia sola:
 Ninguna está resuelta inventando un endpoint. Las tres tienen un parche
 provisorio marcado como tal en el código.
 
-### 4.1 `OfferTerms` no tiene campo para el link del inmueble
+> **Resueltos 13/12.** 4.1 y 4.2 ya están en el contrato (`propertyUrl` en
+> `OfferTerms`, `getIssuedPositions()` en `ProtocolSDK`) con sus tests. 4.3
+> también: el validador de posición existe en `on-chain/validators/position.ak`.
+> Se dejan descritos porque explican por qué el contrato cambió.
+
+### 4.1 `OfferTerms` no tenía campo para el link del inmueble
 
 La desarrolladora suele tener su propia página de la unidad. Hoy el formulario
 concatena la URL al `propertyReference` (texto libre) y el frontend la vuelve a

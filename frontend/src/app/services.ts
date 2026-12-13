@@ -3,7 +3,7 @@ import type { WalletAdapter } from "../../../sdk/types";
 
 import { getSharedDemoStore, type DemoStore } from "../demo/store";
 import { MockProtocolSDK } from "../protocol/mockProtocolSdk";
-import { UnavailableProtocolSDK } from "../protocol/unavailableProtocolSdk";
+import { LiveProtocolSDK } from "../protocol/liveProtocolSdk";
 import { Cip30WalletAdapter } from "../wallet/cip30WalletAdapter";
 import { MockWalletAdapter } from "../wallet/mockWalletAdapter";
 import type { AppMode } from "./mode";
@@ -45,19 +45,22 @@ export function createServices(mode: AppMode): AppServices {
 
 /**
  * ─────────────────────────────────────────────────────────────────────────
- *  LUIS: este es el único punto a conectar.
+ *  The live protocol, on Cardano Preprod.
  *
- *  Devolvé acá tu implementación de `ProtocolSDK` (`sdk/protocol.ts`, sin
- *  cambios) y toda la app pasa a operar contra Preprod real. Ninguna pantalla
- *  cambia: los permisos salen de `allowedActions` y `canSign`, no del diseño.
+ *  Reading is real: positions are UTxOs at the validator address and the
+ *  datum is their financial state. Paying and transferring are built and
+ *  tested in off-chain/src/position.ts; wiring them through here is the next
+ *  step, and until then those calls fail loudly instead of pretending.
  *
- *  Si una operación todavía no está lista, rechazá con un `ProtocolError` y
- *  su `code`: la interfaz ya muestra el mensaje y deja el resto usable.
- *
- *  Contexto, cómo probarlo y las tres decisiones que necesito de vos:
- *  docs/HANDOFF-FRONTEND.md
+ *  Contexto y decisiones: docs/HANDOFF-FRONTEND.md
  * ─────────────────────────────────────────────────────────────────────────
  */
 export function createLiveProtocolSDK(): ProtocolSDK {
-  return new UnavailableProtocolSDK();
+  return new LiveProtocolSDK(PREPROD_POSITION_SCRIPT, PREPROD_ID_POLICY);
 }
+
+/** Where the first contract lives. Published in the README. */
+export const PREPROD_POSITION_SCRIPT =
+  "addr_test1wpddu8ywxpseza8wpf08a84pvf5dupqn03skdmnqceh6t0ggn8tej";
+export const PREPROD_ID_POLICY =
+  "9e4f5a16a9b5f0e773dba7ccb2705edeb8bda5c6bab5adcd1fd3734b";

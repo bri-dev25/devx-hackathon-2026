@@ -1703,3 +1703,6 @@ html { overflow-x: hidden; }
   font-size: 13px;
   line-height: 1.5;
 }
+
+/* The brand is the Andiamo lockup. */
+.brand-logo { height: 24px; width: auto; display: block; }

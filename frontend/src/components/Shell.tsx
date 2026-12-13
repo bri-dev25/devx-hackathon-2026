@@ -33,11 +33,8 @@ function Public() {
       <div className="chrome">
         <div className="chrome-inner">
           <header className="topbar">
-            <NavLink to="/" className="brand">
-              <span className="brand-mark">
-                <Icon name="building" size={20} />
-              </span>
-              <span>{t("brand")}</span>
+            <NavLink to="/app" className="brand">
+              <img className="brand-logo" src="/andiamo-logo.png" alt={t("brand")} width={1599} height={350} />
             </NavLink>
             <LanguageSwitch />
           </header>
@@ -71,11 +68,8 @@ function Workspace() {
   return (
     <div className="layout">
       <aside className="sidebar">
-        <NavLink to="/" className="brand">
-          <span className="brand-mark">
-            <Icon name="building" size={20} />
-          </span>
-          <span>{t("brand")}</span>
+        <NavLink to="/app" className="brand">
+          <img className="brand-logo" src="/andiamo-logo.png" alt={t("brand")} width={1599} height={350} />
         </NavLink>
         <p className="navlabel">{t("nav.workspace")}</p>
         <nav className="menu" aria-label={t("nav.label")}>

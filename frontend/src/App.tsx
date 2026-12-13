@@ -9,6 +9,7 @@ import { AccountScreen } from "./screens/AccountScreen";
 import { ConnectScreen } from "./screens/ConnectScreen";
 import { HomeScreen } from "./screens/HomeScreen";
 import { LandingScreen } from "./screens/LandingScreen";
+import { AndiamoLanding } from "./landing/AndiamoLanding";
 import { LuxuryApp } from "./luxury/LuxuryApp";
 import { OfferDetailScreen } from "./screens/OfferDetailScreen";
 import { OfferFormScreen } from "./screens/OfferFormScreen";
@@ -26,8 +27,11 @@ export function App() {
       <WorkspaceProvider>
         <Routes>
           {/* The operating app. It carries its own chrome, so it sits outside
-              the workspace shell rather than inside it. */}
-          <Route index element={<LuxuryApp />} />
+              the workspace shell rather than inside it.
+
+              `/` is the Andiamo landing; `/app` is the product. */}
+          <Route index element={<AndiamoLanding />} />
+          <Route path="/app" element={<LuxuryApp />} />
           <Route element={<Shell />}>
             {/* The earlier workspace, still reachable: it covers issuing and
                 activating an offer, which the operating app does not. */}

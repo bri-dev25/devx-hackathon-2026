@@ -8,7 +8,7 @@ import type { DemoFault } from "../demo/store";
 import { ProtocolError, WalletActionError } from "../lib/errors";
 import { readPublicConfig } from "../config";
 import { Cip30WalletAdapter } from "../wallet/cip30WalletAdapter";
-import { openMode, resolveMode, type AppMode } from "./mode";
+import { APP_ROUTE, openMode, resolveMode, type AppMode } from "./mode";
 import { createServices } from "./services";
 
 type DemoControls = {
@@ -253,7 +253,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       reset: async () => {
         await services.demo?.store.reset();
         sessionStorage.removeItem(ADDRESS_STORAGE_KEY);
-        openMode("demo", "/");
+        openMode("demo", APP_ROUTE);
       },
       subscribe: (listener) => services.demo?.store.subscribe(listener) ?? (() => {}),
       setFault: (next) => {
@@ -262,7 +262,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       armSignatureRejection: () => {
         if (services.demo) services.demo.store.rejectNextSignature = true;
       },
-      exitDemo: () => openMode("live", "/"),
+      exitDemo: () => openMode("live", APP_ROUTE),
     };
   }, [actorId, demoBusy, fault, login, logout, refreshWallet, rejectArmed, services.demo]);
 
@@ -281,7 +281,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     logout,
     ensureAccount,
     signTx,
-    enterDemo: () => openMode("demo", "/"),
+    enterDemo: () => openMode("demo", APP_ROUTE),
     demo,
   };
 

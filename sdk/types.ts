@@ -91,6 +91,9 @@ export interface InstallmentTerm {
   dueDate: ISODate;
 }
 export interface OfferTerms {
+  // Enlace público del inmueble publicado por la desarrolladora. Informativo:
+  // no sustituye al enlace privado de la oferta ni acredita titularidad.
+  propertyUrl?: string;
   propertyReference: string;
   buyerAddress: Address;
   assetId: string;
