@@ -32,15 +32,3 @@ export function LaceMark() {
     </svg>
   );
 }
-
-export function BrandMark() {
-  return (
-    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="9" fill="#0F172A" />
-      <rect x="7.5" y="10" width="5" height="14" rx="1" fill="#F5F5F4" />
-      <rect x="13.5" y="6.5" width="5" height="17.5" rx="1" fill="#D6D3D1" />
-      <rect x="19.5" y="13" width="5" height="11" rx="1" fill="#A8A29E" />
-      <rect x="6" y="25.2" width="20" height="1.4" rx=".7" fill="#2DD4BF" />
-    </svg>
-  );
-}
