@@ -1,5 +1,6 @@
 import verifySignature from "@cardano-foundation/cardano-verify-datasignature";
-import { Address, CoseSign1, CredentialType, Ed25519PublicKey, getPublicKeyFromCoseKey } from "@meshsdk/core-cst";
+import { Address, CoseSign1, CredentialType, getPublicKeyFromCoseKey } from "@meshsdk/core-cst";
+import { blake2b } from "@noble/hashes/blake2.js";
 
 import type { Cip30Verification, Cip30Verifier } from "./challenges.js";
 
@@ -18,8 +19,9 @@ export class CardanoFoundationCip30Verifier implements Cip30Verifier {
       const address = Address.fromBech32(input.address);
       const credential = address.getProps().paymentPart;
       const signed = CoseSign1.fromCbor(input.signature);
-      const publicKey = Ed25519PublicKey.fromBytes(getPublicKeyFromCoseKey(input.key));
-      if (credential?.type !== CredentialType.KeyHash || credential.hash !== publicKey.hash().hex() ||
+      const publicKey = getPublicKeyFromCoseKey(input.key);
+      const keyHash = Buffer.from(blake2b(publicKey, { dkLen: 28 })).toString("hex");
+      if (publicKey.length !== 32 || credential?.type !== CredentialType.KeyHash || credential.hash !== keyHash ||
           signed.getAddress().toString("hex") !== address.toBytes() ||
           signed.getPayload()?.toString("hex") !== Buffer.from(input.message, "utf8").toString("hex")) {
         return false;
