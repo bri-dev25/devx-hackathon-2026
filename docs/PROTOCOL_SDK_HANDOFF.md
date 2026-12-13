@@ -70,6 +70,12 @@ en el frontend queda pendiente de coordinación con Bri.
   tras esa respuesta y capturar un diagnóstico sanitizado de la llamada
   `submitTx` para distinguir un rechazo del ledger de una respuesta
   inesperada o perdida. Conservar el cuerpo, sin reintentar a ciegas.
+- La consulta por hash no encontró esa activación. Yaci devolvió HTTP 400 con
+  `TimeTranslationPastHorizon`. La ventana de 20 minutos excedía el horizonte
+  de Plutus del devnet. Ahora el backend usa 90 segundos desde el último
+  bloque indexado en Yaci y conserva 20 minutos para Preprod. Pasaron ambos
+  builds y las dos pruebas de la ventana. La prueba HTTP vuelve a consultar
+  por hash cuando el backend declara resultado de envío desconocido.
 - El usuario puso `DEMETER_API_KEY` en el `.env` ignorado por Git. Una consulta
   de solo lectura al endpoint documentado de Demeter Preprod con el header
   `project_id` devolvió **HTTP 401**, con `INDEXER_URL` vacío. La clave aún no

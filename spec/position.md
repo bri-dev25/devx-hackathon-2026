@@ -151,3 +151,6 @@ The buyer supplies the activation seed from a verified spendable output
 separate from collateral. The backend records the seed, expected position
 output, and signing session together. Activation is projected after the
 indexer reports block inclusion and the matching output with its inline datum.
+
+Devnet builds use a 90-second signing deadline measured from the latest
+indexed block. Preprod builds use a 20-minute signing deadline.

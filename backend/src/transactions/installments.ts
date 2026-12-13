@@ -5,7 +5,7 @@ import type { PositionService, StoredPosition } from "../domain/positions.js";
 import { ProtocolErrorImpl } from "../errors.js";
 import type { JsonRepository } from "../store/jsonRepository.js";
 import type { ProtocolState } from "../store/schema.js";
-import { initialDatum, positionOutput, signingRole, verifiedPayer, type PositionNetwork } from "./activation.js";
+import { initialDatum, positionOutput, signingDeadline, signingRole, verifiedPayer, type PositionNetwork } from "./activation.js";
 import type { TransactionSessionService } from "./sessionService.js";
 
 export function paymentQuote(position: Position, actor: Session): PaymentQuote {
@@ -73,7 +73,7 @@ export class InstallmentService {
     const utxo = await this.positions.current(stored);
     const datum = positionDatum(state.offers[positionId] as StoredOffer, position);
     const contract = new PositionContract({ payer, network: this.network, provider: this.provider, settings: this.settings });
-    const { built } = await contract.payInstallment(utxo, datum, new Date(Date.now() + 20 * 60_000));
+    const { built } = await contract.payInstallment(utxo, datum, await signingDeadline(this.network, this.provider));
     const successor = positionOutput(built.tx, output.address, output.unit);
     return this.sessions.create(actor, {
       idempotencyKey: `installment:${positionId}:${position.revision}`,

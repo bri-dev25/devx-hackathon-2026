@@ -6,7 +6,7 @@ import type { StoredTransfer, TransferService } from "../domain/transfers.js";
 import { ProtocolErrorImpl } from "../errors.js";
 import type { JsonRepository } from "../store/jsonRepository.js";
 import type { ProtocolState } from "../store/schema.js";
-import { positionOutput, signingRole, verifiedPayer, type PositionNetwork } from "./activation.js";
+import { positionOutput, signingDeadline, signingRole, verifiedPayer, type PositionNetwork } from "./activation.js";
 import { assertRevision, positionDatum } from "./installments.js";
 import type { TransactionSessionService } from "./sessionService.js";
 
@@ -38,7 +38,7 @@ export class TransferSettlementService {
     const datum = positionDatum(state.offers[position.id] as StoredOffer, position);
     const contract = new PositionContract({ payer, network: this.network, provider: this.provider, settings: this.settings });
     const { built } = await contract.transfer(
-      utxo, datum, actor.address, BigInt(request.quote.transferPrice), new Date(Date.now() + 20 * 60_000),
+      utxo, datum, actor.address, BigInt(request.quote.transferPrice), await signingDeadline(this.network, this.provider),
     );
     const successor = positionOutput(built.tx, output.address, output.unit);
     return this.sessions.create(actor, {

@@ -16,6 +16,22 @@ const origin = "http://localhost:5173";
 it.runIf(Boolean(indexerUrl))("activates, pays and transfers a position over HTTP on Yaci", async () => {
   const providerConfig = { kind: "yaci" as const, url: indexerUrl!, adminUrl: process.env.YACI_ADMIN_URL };
   const provider = createProvider(providerConfig);
+  const submit = provider.submitTx.bind(provider);
+  let submissionDiagnostic = "";
+  provider.submitTx = async (cbor) => {
+    submissionDiagnostic = "";
+    try {
+      return await submit(cbor);
+    } catch (error) {
+      // Yaci runs on localhost. Keep diagnostic output limited to ledger
+      // rejection tags and HTTP status, without dumping request data.
+      const message = typeof error === "string" ? error : error instanceof Error ? error.message : "";
+      const status = message.match(/"status"\s*:\s*(\d{3})/)?.[1];
+      const tags = message.match(/\b[A-Z][A-Za-z]{5,64}\b/g)?.filter((word) => /[A-Z]/.test(word.slice(1)));
+      submissionDiagnostic = [status && `HTTP ${status}`, ...new Set(tags)].filter(Boolean).join(", ");
+      throw error;
+    }
+  };
   const network = await resolveNetwork({ network: "preprod", provider: providerConfig }, provider);
   async function wallet() {
     const brewed = MeshWallet.brew();
@@ -89,10 +105,22 @@ it.runIf(Boolean(indexerUrl))("activates, pays and transfers a position over HTT
           view.unsignedTxCbor!, view.requiredSignatures
             .filter(({ address }) => address === actor.address).map(({ paymentKeyHash }) => paymentKeyHash),
         );
-        await actor.sdk.submitWitnesses({ sessionId: session.id, witnessesCbor });
+        try {
+          await actor.sdk.submitWitnesses({ sessionId: session.id, witnessesCbor });
+        } catch (error) {
+          const current = await actor.sdk.getTransactionSession(session.id);
+          if (current.status !== "SUBMISSION_UNKNOWN" && current.status !== "CONFIRMED") throw error;
+        }
       }
       const actor = signers[0];
-      await waitForTx(provider, session.txBodyHash);
+      try {
+        await waitForTx(provider, session.txBodyHash, undefined, 30_000);
+      } catch (error) {
+        throw new Error(
+          `${session.kind} did not confirm after submission (${submissionDiagnostic || "no ledger diagnostic"}).`,
+          { cause: error },
+        );
+      }
       for (let attempt = 0; attempt < 30; attempt++) {
         if ((await actor.sdk.getTransactionSession(session.id)).status === "CONFIRMED") return;
         await setTimeout(1_000);

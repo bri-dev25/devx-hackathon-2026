@@ -54,7 +54,7 @@ export const PROPOSE_TTL_MS = 180_000;
  * from it never start ahead of the slot the node checks them against, as the
  * local clock can while the next block is pending.
  */
-export async function chainTime(fetcher: IFetcher): Promise<number> {
+export async function chainTime(fetcher: Pick<IFetcher, "get">): Promise<number> {
   const block = await fetcher.get("blocks/latest");
   return Number(block.time) * 1000;
 }

@@ -1,6 +1,7 @@
 import { Address, HexBlob, PlutusData, deserializeTx } from "@meshsdk/core-cst";
 import {
   PositionContract,
+  chainTime,
   payerSnapshotFromWalletContext,
   validatePayerSnapshotOnChain,
   type PositionDatum,
@@ -14,6 +15,20 @@ import type { StoredTransactionSession, TransactionSessionService } from "./sess
 import type { PositionProvider, SettingsRef } from "devx-hackathon-2026-off-chain";
 
 export type PositionNetwork = ConstructorParameters<typeof PositionContract>[0]["network"];
+
+export async function signingDeadline(
+  network: PositionNetwork,
+  provider: Pick<PositionProvider, "get">,
+): Promise<Date> {
+  if (typeof network === "string") return new Date(Date.now() + 20 * 60_000);
+  // Yaci's fast epochs give Plutus a short forecast horizon. Measure from
+  // the observed chain tip and keep the upper bound within the devnet window.
+  const tip = await chainTime(provider);
+  if (!Number.isFinite(tip)) {
+    throw new ProtocolErrorImpl("UNAVAILABLE", "Chain tip time is unavailable", true);
+  }
+  return new Date(tip + 90_000);
+}
 
 export type PositionOutput = {
   address: string;
@@ -135,7 +150,7 @@ export class ActivationService {
     }
     const seed = firstSpendable.input;
     const scripts = contract.getScripts(initial, seed);
-    const built = await contract.activate(initial, new Date(Date.now() + 20 * 60_000));
+    const built = await contract.activate(initial, await signingDeadline(this.network, this.provider));
     const output = positionOutput(built.tx, scripts.positionAddress, scripts.unit);
     return this.sessions.create(actor, {
       idempotencyKey: `activate:${offer.id}`,
