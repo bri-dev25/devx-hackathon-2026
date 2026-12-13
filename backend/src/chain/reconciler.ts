@@ -14,6 +14,7 @@ export class Reconciler {
   constructor(
     private readonly repository: JsonRepository<ProtocolState>,
     private readonly provider: Pick<PositionProvider, "fetchAddressUTxOs" | "fetchTxInfo" | "fetchBlockInfo">,
+    private readonly devnetSlotTime?: (slot: number) => number,
   ) {}
 
   async reconcile(sessionId: string): Promise<void> {
@@ -26,10 +27,20 @@ export class Reconciler {
     const observed = await currentPositionOutput(this.provider, output);
     if (!matchesPositionOutput(observed, output, candidate.txBodyHash)) return;
     const tx = await this.provider.fetchTxInfo(candidate.txBodyHash);
-    if (!tx?.block || tx.validContract === false) return;
-    const seconds = tx.blockTime ?? (await this.provider.fetchBlockInfo(tx.block)).time;
-    if (!Number.isFinite(seconds) || seconds <= 0) return;
-    const paidAt = new Date(seconds * 1_000).toISOString();
+    if (!tx || tx.validContract === false) return;
+    let timestamp: number;
+    if (tx.block) {
+      const seconds = tx.blockTime ?? (await this.provider.fetchBlockInfo(tx.block)).time;
+      timestamp = Number(seconds) * 1_000;
+    } else if (this.devnetSlotTime && /^[0-9]+$/.test(tx.slot) && Number.isSafeInteger(Number(tx.slot))) {
+      // Some Yaci Store versions expose the transaction's slot, but omit its
+      // block hash. The exact live output has already been verified above.
+      timestamp = this.devnetSlotTime(Number(tx.slot));
+    } else {
+      return;
+    }
+    if (!Number.isFinite(timestamp) || timestamp <= 0 || timestamp > 8.64e15) return;
+    const paidAt = new Date(timestamp).toISOString();
     await this.repository.update((draft) => {
       const session = draft.transactionSessions[sessionId] as StoredTransactionSession;
       if (!confirmable.has(session.status)) return;

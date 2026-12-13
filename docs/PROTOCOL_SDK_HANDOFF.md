@@ -76,6 +76,13 @@ en el frontend queda pendiente de coordinación con Bri.
   bloque indexado en Yaci y conserva 20 minutos para Preprod. Pasaron ambos
   builds y las dos pruebas de la ventana. La prueba HTTP vuelve a consultar
   por hash cuando el backend declara resultado de envío desconocido.
+- Con ese cambio Yaci confirmó la activación en cadena. La prueba encontró
+  la salida exacta por hash, índice, token y datum. MeshJS no devolvió el
+  hash del bloque para ese Yaci Store. El reconciliador ya admite el slot
+  indexado y el reloj explícito del devnet como alternativa después de
+  verificar la salida. Pasaron ambos builds y dos pruebas que cubren fecha
+  por bloque y por slot. En la siguiente prueba HTTP, la activación quedó
+  reconciliada y el primer pago falló al verificar el snapshot del titular.
 - El usuario puso `DEMETER_API_KEY` en el `.env` ignorado por Git. Una consulta
   de solo lectura al endpoint documentado de Demeter Preprod con el header
   `project_id` devolvió **HTTP 401**, con `INDEXER_URL` vacío. La clave aún no

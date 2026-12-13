@@ -6,7 +6,7 @@ import { JsonRepository } from "../store/jsonRepository.js";
 import { emptyProtocolState } from "../store/schema.js";
 import { Reconciler } from "./reconciler.js";
 
-it("recovers a submitted activation only after observing the exact position output", async () => {
+it.each(["block", "slot"])("recovers an activation using its %s after observing the exact position output", async (source) => {
   const dir = await mkdtemp(join(tmpdir(), "protocol-reconcile-"));
   try {
     const repository = new JsonRepository(join(dir, "state.json"), emptyProtocolState);
@@ -23,7 +23,8 @@ it("recovers a submitted activation only after observing the exact position outp
       };
     });
     let datum = "01";
-    const fetchTxInfo = vi.fn(async () => ({ block: "block" }) as never);
+    const fetchTxInfo = vi.fn(async () => (source === "block" ? { block: "block" } : { slot: "123" }) as never);
+    const devnetSlotTime = vi.fn(() => 1_800_000_000_000);
     const reconciler = new Reconciler(repository, {
       fetchAddressUTxOs: async () => [{
         input: { txHash, outputIndex: 1 },
@@ -31,7 +32,7 @@ it("recovers a submitted activation only after observing the exact position outp
       }],
       fetchTxInfo,
       fetchBlockInfo: async () => ({ time: 1_800_000_000 }) as never,
-    });
+    }, source === "slot" ? devnetSlotTime : undefined);
     await reconciler.reconcile("session");
     expect(fetchTxInfo).not.toHaveBeenCalled();
     expect((await repository.read()).positions).toEqual({});
@@ -42,8 +43,12 @@ it("recovers a submitted activation only after observing the exact position outp
     expect(state.offers.offer).toMatchObject({ status: "ACTIVE", positionId: "offer" });
     expect(state.transactionSessions.session).toMatchObject({ status: "CONFIRMED", txHash });
     expect(state.positions.offer).toMatchObject({
-      position: { revision: `${txHash}#1`, paidAmount: "2", outstandingAmount: "3" },
+      position: {
+        revision: `${txHash}#1`, paidAmount: "2", outstandingAmount: "3",
+        payments: [{ paidAt: new Date(1_800_000_000_000).toISOString() }],
+      },
     });
+    if (source === "slot") expect(devnetSlotTime).toHaveBeenCalledWith(123);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

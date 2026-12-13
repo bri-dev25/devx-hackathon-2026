@@ -4,6 +4,7 @@ import { parse as parseDotenv } from "dotenv";
 import {
   BlockfrostProvider,
   customNetwork,
+  timeAt,
   MeshWallet,
   type NetworkInput,
   YaciProvider,
@@ -13,6 +14,7 @@ import { PositionContract } from "./contract.js";
 import { chainTime, ProtocolSettings, type SettingsDeployment } from "./settings.js";
 
 export { MeshWallet };
+export { timeAt as transactionSlotTime };
 
 // Node-only helpers: reading configuration from the environment, persisting the
 // Settings deployment, and wiring up a provider + wallet. Importing this in a
