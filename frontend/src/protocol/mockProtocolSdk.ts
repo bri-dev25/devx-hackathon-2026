@@ -206,6 +206,7 @@ export class MockProtocolSDK implements ProtocolSDK {
       const offer: Offer = {
         ...input,
         propertyReference: input.propertyReference.trim(),
+        propertyUrl: cleanListingUrl(input.propertyUrl),
         buyerAddress: input.buyerAddress.trim(),
         installments: input.installments.map((term) => ({ ...term })),
         id,
@@ -311,6 +312,24 @@ export class MockProtocolSDK implements ProtocolSDK {
       const session = this.guard(world);
       return Object.values(world.positions)
         .filter((position) => position.holderAddress === session.address)
+        .sort((left, right) => left.propertyReference.localeCompare(right.propertyReference))
+        .map((position) => summarize(this.presentPosition(world, position)));
+    });
+  }
+
+  /**
+   * The contracts this account issued.
+   *
+   * `getPositions` answers "what do I hold", which leaves a developer with an
+   * empty workspace: they issue positions, they do not hold them. Reading them
+   * one by one from each offer's `positionId` worked, but cost a request per
+   * offer; the question is asked directly instead.
+   */
+  getIssuedPositions(): Promise<PositionSummary[]> {
+    return this.run(async (world) => {
+      const session = this.guard(world);
+      return Object.values(world.positions)
+        .filter((position) => position.developerAddress === session.address)
         .sort((left, right) => left.propertyReference.localeCompare(right.propertyReference))
         .map((position) => summarize(this.presentPosition(world, position)));
     });
@@ -1059,6 +1078,9 @@ export class MockProtocolSDK implements ProtocolSDK {
 function validateOffer(world: World, input: CreateOfferInput, developer: string): void {
   const fieldErrors: Record<string, string> = {};
   if (!input.propertyReference.trim()) fieldErrors.propertyReference = "Indicá la referencia del inmueble.";
+  if (input.propertyUrl !== undefined && input.propertyUrl.trim() !== "" && cleanListingUrl(input.propertyUrl) === undefined) {
+    fieldErrors.propertyUrl = "El enlace del inmueble tiene que ser una dirección https.";
+  }
   if (!input.buyerAddress.trim()) fieldErrors.buyerAddress = "Indicá la billetera del comprador.";
   else if (input.buyerAddress.trim() === developer) {
     fieldErrors.buyerAddress = "El comprador tiene que ser otra billetera.";
@@ -1223,4 +1245,20 @@ function bumpRevision(revision: string): string {
   const match = /#(\d+)$/.exec(revision);
   if (!match) return `${revision}#1`;
   return `${revision.slice(0, match.index)}#${Number(match[1]) + 1}`;
+}
+
+/**
+ * The developer's listing link, kept only when it is a plain https address.
+ *
+ * It opens from a page the holder is signed in to, so http would downgrade
+ * the connection and anything other than a URL is not a link at all.
+ */
+function cleanListingUrl(raw: string | undefined): string | undefined {
+  const value = (raw ?? "").trim();
+  if (!value) return undefined;
+  try {
+    return new URL(value).protocol === "https:" ? value : undefined;
+  } catch {
+    return undefined;
+  }
 }

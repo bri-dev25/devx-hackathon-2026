@@ -49,6 +49,9 @@ export class UnavailableProtocolSDK implements ProtocolSDK {
   getPositions(): Promise<never> {
     return unavailable();
   }
+  getIssuedPositions(): Promise<never> {
+    return unavailable();
+  }
   getPosition(): Promise<never> {
     return unavailable();
   }

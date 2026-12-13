@@ -6,14 +6,12 @@
  * is derived from that string — no listing database, no photographs, no
  * neighbourhood facts and no commercial association this app is not party to.
  *
- * A developer who published the unit on their own site can put that URL in the
- * reference; it is then offered as a secondary "view original listing" link.
- * The link is informational: it never carries a private invitation.
+ * A developer who published the unit on their own site supplies that address
+ * as `propertyUrl`; it is then offered as a secondary "view original listing"
+ * link. The link is informational: it never carries a private invitation.
  *
- * INTERIM — contract v2.1 has no field for that URL (`OfferTerms` is reference
- * text only). Reading it out of the reference is the smallest change that needs
- * no contract edit; a dedicated optional `propertyUrl` has to be agreed with
- * Luis before it can replace this.
+ * Offers written before `propertyUrl` existed carry the address inside the
+ * reference text, so one is still read out of there when no field is given.
  */
 export type PropertyView = {
   /** Head of the reference: what the unit is called. */
@@ -26,10 +24,11 @@ export type PropertyView = {
 
 const URL_PATTERN = /https?:\/\/[^\s|·]+/i;
 
-export function propertyView(reference: string): PropertyView {
+export function propertyView(reference: string, propertyUrl?: string): PropertyView {
   const raw = (reference ?? "").trim();
   const match = raw.match(URL_PATTERN);
-  const originalUrl = match ? trimTrailingPunctuation(match[0]) : null;
+  const given = (propertyUrl ?? "").trim();
+  const originalUrl = given || (match ? trimTrailingPunctuation(match[0]) : null);
   const text = (originalUrl ? raw.replace(match?.[0] ?? "", "") : raw)
     .replace(/[·|]\s*$/, "")
     .trim();

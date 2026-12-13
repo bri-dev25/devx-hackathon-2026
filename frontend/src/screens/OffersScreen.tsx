@@ -82,7 +82,7 @@ export function OffersScreen() {
 function OfferLine({ offer, counterparty }: { offer: Offer; counterparty: "buyer" | "developer" }) {
   const { t, locale } = useI18n();
   const status = offerStatus(offer.status);
-  const property = propertyView(offer.propertyReference);
+  const property = propertyView(offer.propertyReference, offer.propertyUrl);
   const other = counterparty === "buyer" ? offer.buyerAddress : offer.developerAddress;
 
   return (

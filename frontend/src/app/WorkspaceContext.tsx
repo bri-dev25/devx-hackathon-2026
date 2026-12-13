@@ -84,14 +84,15 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     async (first: boolean) => {
       if (!first) setRevalidating(true);
       try {
-        const [held, nextOffers, nextTransfers] = await Promise.all([
+        const [held, issued, nextOffers, nextTransfers] = await Promise.all([
           sdk.getPositions(),
+          sdk.getIssuedPositions(),
           sdk.getOffers(),
           sdk.getTransferRequests(),
         ]);
         setOffers(nextOffers);
         setTransfers(nextTransfers);
-        setPositions(await withIssued(sdk, held, nextOffers, nextTransfers));
+        setPositions(await withIssued(sdk, [...held, ...issued], nextTransfers));
         setError(null);
       } catch (caught) {
         setError(caught);
@@ -173,18 +174,19 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
  */
 async function withIssued(
   sdk: ProtocolSDK,
-  held: PositionSummary[],
-  offers: Offer[],
+  own: PositionSummary[],
   transfers: TransferRequest[] = [],
 ): Promise<PositionSummary[]> {
-  const known = new Set(held.map((item) => item.id));
-  // Own offers carry the position they activated, and a transfer request
-  // carries the position being handed over. The contract permits
-  // `getPosition` to the issuer, the holder and the designated new buyer, so
-  // each of those reads is allowed; without the transfer side, the incoming
-  // buyer had a request waiting and no contract on screen to act on.
-  const missing = [...offers.map((offer) => offer.positionId), ...transfers.map((item) => item.positionId)]
-    .filter((id): id is ID => Boolean(id) && !known.has(id as ID));
+  const seen = new Set<ID>();
+  const held = own.filter((item) => (seen.has(item.id) ? false : seen.add(item.id)));
+  // What this account holds and what it issued both come from the service.
+  // The one case left is the designated new buyer of a transfer: the contract
+  // lets them read that position, but it is neither theirs nor issued by
+  // them, so without this they had a request waiting and no contract to act
+  // on. One read, only for the positions under transfer.
+  const missing = transfers
+    .map((item) => item.positionId)
+    .filter((id): id is ID => Boolean(id) && !seen.has(id as ID));
   if (missing.length === 0) return held;
   const extra = await Promise.all(
     [...new Set(missing)].map((id) => sdk.getPosition(id).catch(() => null)),

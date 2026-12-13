@@ -149,7 +149,14 @@ Freshness is keyed on `session.userId` and derived, not flagged: for one render
 a flag set inside an effect still shows the previous account's data under the
 new account's name, which is what made profile switching look inconsistent.
 
-## Open with Luis — contract gaps found while building this
+## Contract gaps found while building this — now closed
+
+Both were agreed into the contract on 13/12: `OfferTerms.propertyUrl` carries
+the developer's listing address as its own field, and `getIssuedPositions()`
+answers what an account issued. The workspace no longer walks the offers to
+rebuild a developer's portfolio. What follows is why they existed.
+
+### Previously
 
 Neither is worked around by inventing an endpoint; both are listed so they can
 be agreed before the SDK lands.
