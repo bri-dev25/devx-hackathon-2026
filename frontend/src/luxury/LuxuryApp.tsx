@@ -493,7 +493,6 @@ function Shell({
   // detected from the connected address, so there is nothing to choose.
   const canSwitch = app.mode === "demo" && app.demo !== null;
   const address = app.session?.address ?? "";
-  const [connecting, setConnecting] = useState(false);
 
   useEffect(() => {
     if (!popOpen) return;
@@ -516,33 +515,6 @@ function Shell({
           </span>
           {/* Sample data signs itself in, so there is nothing to connect there.
               Offering it would flash a "connect" button on the way in. */}
-          {!app.session && app.mode === "live" && app.wallets.length > 0 ? (
-            // Nothing stands in for the visitor's own wallet. Until Lace is
-            // connected there is no address and no role to show, so the pill
-            // is the action that produces them.
-            <button
-              type="button"
-              className="wpill"
-              disabled={connecting}
-              onClick={() =>
-                void (async () => {
-                  setConnecting(true);
-                  try {
-                    const wallet = app.wallets[0];
-                    await app.connectWallet(wallet.id);
-                    await app.login();
-                  } catch {
-                    // The card below the bar carries the reason.
-                  } finally {
-                    setConnecting(false);
-                  }
-                })()
-              }
-            >
-              <span className="d" style={{ background: "var(--cobalt)", boxShadow: "none" }} />
-              <b>{connecting ? t("signingIn") : t("connect", { w: titleCase(app.wallets[0].name) })}</b>
-            </button>
-          ) : null}
           {app.session ? (
             <button
               type="button"
@@ -605,7 +577,7 @@ function Shell({
 
 function SignIn({ t }: { t: (key: LuxKey, vars?: Record<string, string | number>) => string }) {
   const app = useApp();
-  const [busy, setBusy] = useState(false);
+  const [connecting, setConnecting] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   return (
@@ -619,10 +591,10 @@ function SignIn({ t }: { t: (key: LuxKey, vars?: Record<string, string | number>
           key={wallet.id}
           className="btn cob"
           style={{ marginBottom: 10 }}
-          disabled={busy}
+          disabled={connecting !== null}
           onClick={() =>
             void (async () => {
-              setBusy(true);
+              setConnecting(wallet.id);
               setError("");
               try {
                 await app.connectWallet(wallet.id);
@@ -630,12 +602,12 @@ function SignIn({ t }: { t: (key: LuxKey, vars?: Record<string, string | number>
               } catch (caught) {
                 setError(messageOf(caught));
               } finally {
-                setBusy(false);
+                setConnecting(null);
               }
             })()
           }
         >
-          {busy ? t("signingIn") : t("connect", { w: titleCase(wallet.name) })}
+          {connecting === wallet.id ? t("signingIn") : t("connect", { w: titleCase(wallet.name) })}
         </button>
       ))}
       <div className="err">{error}</div>
