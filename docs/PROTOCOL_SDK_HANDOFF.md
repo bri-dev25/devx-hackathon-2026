@@ -1,6 +1,6 @@
 # Continuación del Protocol SDK
 
-Última actualización: 12 de diciembre de 2026, hora de Buenos Aires.
+Última actualización: 13 de diciembre de 2026, hora de Buenos Aires.
 
 ## Objetivo y límites
 
@@ -46,7 +46,8 @@ en el frontend queda pendiente de coordinación con Bri.
   prueba un acceso denegado al documento, prepara y firma la activación,
   paga una cuota, rechaza una revisión antigua, transfiere con tres firmas
   y paga la última cuota con el nuevo titular. Usa tADA para el escenario
-  local. Aún no hay evidencia de que haya pasado completo.
+  local. Pasó completo en Yaci el 13 de diciembre a las 01:32, hora
+  de Buenos Aires.
 - Yaci requiere acceso a puertos locales y a su directorio de runtime fuera
   del workspace. El último intento con ese permiso llegó al arranque de Yano
   y falló al escribir su PID con `ENOSPC`. Después el usuario liberó espacio.
@@ -83,6 +84,13 @@ en el frontend queda pendiente de coordinación con Bri.
   verificar la salida. Pasaron ambos builds y dos pruebas que cubren fecha
   por bloque y por slot. En la siguiente prueba HTTP, la activación quedó
   reconciliada y el primer pago falló al verificar el snapshot del titular.
+- La investigación aisló una lectura de un UTxO consumido tras la activación.
+  El envío del backend ahora invalida la caché compartida de MeshJS. La
+  prueba de tres wallets espera a que se indexe el cambio del pagador y
+  refresca los UTxOs del wallet de prueba tras cada confirmación.
+  `protocol.integration.test.ts` pasó completo en Yaci (18 s). Se verificaron
+  activación, primera cuota, rechazo de revisión anterior, cesión con tres
+  firmas y última cuota por el nuevo titular. El flujo quedó en `PAID_OFF`.
 - El usuario puso `DEMETER_API_KEY` en el `.env` ignorado por Git. Una consulta
   de solo lectura al endpoint documentado de Demeter Preprod con el header
   `project_id` devolvió **HTTP 401**, con `INDEXER_URL` vacío. La clave aún no
@@ -106,10 +114,9 @@ en el frontend queda pendiente de coordinación con Bri.
    CARDANO_INIT_REQUIRE_DEVNET=1 CARDANO_INIT_TEST_PREINSTALLED=1 just test-integration
    ```
 
-2. Corregir los fallos del E2E en orden. En especial, verificar la forma del
-   CBOR que firman las wallets, que el input de colateral sea independiente
-   y que el proveedor devuelva el datum de la salida confirmada. Repetir las
-   suites pertinentes y guardar los resultados en este documento.
+2. Si hay cambios, repetir el E2E y guardar los resultados en este documento.
+   El escenario central está verificado en Yaci con los cambios de este
+   checkpoint.
 3. Antes de exponer el backend fuera de localhost, completar la recuperación
    de sesiones vencidas y de envíos inciertos. Un timeout de envío no prueba
    un rechazo. Consultar por hash y verificar el estado de la cadena antes de

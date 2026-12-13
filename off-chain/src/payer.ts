@@ -62,11 +62,13 @@ export async function validatePayerSnapshotOnChain(
         input.txHash === expected.input.txHash &&
         input.outputIndex === expected.input.outputIndex,
     );
-    if (!actual || !sameOutput(actual, expected)) {
+    if (!actual) {
       throw new Error(
-        `Wallet UTxO ${expected.input.txHash}#${expected.input.outputIndex} is not an unspent Preprod output`,
+        `Wallet UTxO ${expected.input.txHash}#${expected.input.outputIndex} is absent from the current network snapshot`,
       );
     }
+    const difference = outputDifference(actual, expected);
+    if (difference) throw new Error(`Wallet UTxO differs from the current network snapshot: ${difference}`);
   }
   return payer;
 }
@@ -107,24 +109,16 @@ function assertOwned(
   }
 }
 
-function sameOutput(left: UTxO, right: UTxO): boolean {
-  if (
-    left.output.address !== right.output.address ||
-    (left.output.dataHash ?? undefined) !== (right.output.dataHash ?? undefined) ||
-    (left.output.plutusData ?? undefined) !== (right.output.plutusData ?? undefined) ||
-    (left.output.scriptRef ?? undefined) !== (right.output.scriptRef ?? undefined) ||
-    (left.output.scriptHash ?? undefined) !== (right.output.scriptHash ?? undefined)
-  ) {
-    return false;
+function outputDifference(left: UTxO, right: UTxO): string | undefined {
+  for (const field of ["address", "dataHash", "plutusData", "scriptRef", "scriptHash"] as const) {
+    if ((left.output[field] ?? undefined) !== (right.output[field] ?? undefined)) return field;
   }
   const amounts = (utxo: UTxO) =>
     new Map(utxo.output.amount.map(({ unit, quantity }) => [unit, quantity]));
   const leftAmounts = amounts(left);
   const rightAmounts = amounts(right);
-  return (
-    leftAmounts.size === rightAmounts.size &&
-    [...leftAmounts].every(
+  if (leftAmounts.size !== rightAmounts.size ||
+    ![...leftAmounts].every(
       ([unit, quantity]) => rightAmounts.get(unit) === quantity,
-    )
-  );
+    )) return "amount";
 }

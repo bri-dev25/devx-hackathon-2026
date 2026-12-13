@@ -101,6 +101,6 @@ describe("payerSnapshotFromWalletContext", () => {
       validatePayerSnapshotOnChain(payer, {
         fetchAddressUTxOs: async () => [],
       } as never),
-    ).rejects.toThrow(/Preprod/);
+    ).rejects.toThrow(/absent from the current network snapshot/);
   });
 });

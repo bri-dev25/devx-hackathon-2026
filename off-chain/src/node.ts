@@ -3,6 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { parse as parseDotenv } from "dotenv";
 import {
   BlockfrostProvider,
+  CachedFetcher,
   customNetwork,
   timeAt,
   MeshWallet,
@@ -15,6 +16,10 @@ import { chainTime, ProtocolSettings, type SettingsDeployment } from "./settings
 
 export { MeshWallet };
 export { timeAt as transactionSlotTime };
+
+export function clearChainReadCache(fetcher: Parameters<typeof CachedFetcher.wrap>[0]): void {
+  CachedFetcher.wrap(fetcher).clearVolatile();
+}
 
 // Node-only helpers: reading configuration from the environment, persisting the
 // Settings deployment, and wiring up a provider + wallet. Importing this in a

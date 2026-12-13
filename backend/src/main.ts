@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { settingsRefFor, type PositionProvider, type SettingsRef } from "devx-hackathon-2026-off-chain";
 import type { Asset } from "devx-hackathon-2026-sdk/types";
-import { createProvider, loadDeployment, resolveNetwork, transactionSlotTime } from "devx-hackathon-2026-off-chain/node";
+import { clearChainReadCache, createProvider, loadDeployment, resolveNetwork, transactionSlotTime } from "devx-hackathon-2026-off-chain/node";
 import { ChallengeService } from "./auth/challenges.js";
 import { CardanoFoundationCip30Verifier } from "./auth/cip30Verifier.js";
 import { SessionService } from "./auth/sessions.js";
@@ -61,7 +61,15 @@ export function wireProtocolServer(config: {
   const offers = new OfferService(repository, documents, { asset, publicBaseUrl: config.frontendOrigin });
   const positions = new PositionService(repository, provider);
   const transfers = new TransferService(repository, positions, config.frontendOrigin);
-  const transactions = new TransactionSessionService(repository, new MeshTransactionWitnessEngine(), provider);
+  const transactions = new TransactionSessionService(repository, new MeshTransactionWitnessEngine(), {
+    async submitTx(cbor) {
+      try {
+        return await provider.submitTx(cbor);
+      } finally {
+        clearChainReadCache(provider);
+      }
+    },
+  });
   const reconciler = new Reconciler(repository, provider, typeof network === "object"
     ? (slot) => transactionSlotTime(network, slot)
     : undefined);

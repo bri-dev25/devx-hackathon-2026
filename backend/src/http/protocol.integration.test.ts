@@ -1,14 +1,20 @@
 import { once } from "node:events";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { expect, it } from "vitest";
-import { launchSettings, settingsRefFor } from "devx-hackathon-2026-off-chain";
-import { createProvider, MeshWallet, resolveNetwork, topupOnDevnet, waitForTx } from "devx-hackathon-2026-off-chain/node";
+import {
+  launchSettings, payerSnapshotFromWalletContext, settingsRefFor,
+  validatePayerSnapshotOnChain,
+} from "devx-hackathon-2026-off-chain";
+import { clearChainReadCache, createProvider, MeshWallet, resolveNetwork, topupOnDevnet, waitForTx } from "devx-hackathon-2026-off-chain/node";
 import { HttpProtocolSDK } from "../../../sdk/httpProtocolSdk";
 import type { TransactionSession } from "devx-hackathon-2026-sdk/types";
 import { wireProtocolServer } from "../main.js";
+import { currentPositionOutput, matchesPositionOutput } from "../chain/positionRepository.js";
+import type { ProtocolState } from "../store/schema.js";
+import type { StoredTransactionSession } from "../transactions/sessionService.js";
 
 const indexerUrl = process.env.INDEXER_URL;
 const origin = "http://localhost:5173";
@@ -88,10 +94,14 @@ it.runIf(Boolean(indexerUrl))("activates, pays and transfers a position over HTT
       expect(await sdk.verifyAuth({ challengeId: challenge.id, ...signature })).toMatchObject({ address: actor.address });
       return {
         sdk, ...actor,
-        context: async () => ({
-          networkId: 0, changeAddress: addressHex, usedAddresses: [addressHex], unusedAddresses: [],
-          utxos: await actor.wallet.getUtxosHex(), collateral: (await actor.wallet.getCollateralHex()).slice(0, 1),
-        }),
+        context: async () => {
+          const context = {
+            networkId: 0, changeAddress: addressHex, usedAddresses: [addressHex], unusedAddresses: [],
+            utxos: await actor.wallet.getUtxosHex(), collateral: (await actor.wallet.getCollateralHex()).slice(0, 1),
+          };
+          await validatePayerSnapshotOnChain(payerSnapshotFromWalletContext(context, actor.address), provider);
+          return context;
+        },
       };
     }
     const issuer = await connect(developer);
@@ -114,7 +124,7 @@ it.runIf(Boolean(indexerUrl))("activates, pays and transfers a position over HTT
       }
       const actor = signers[0];
       try {
-        await waitForTx(provider, session.txBodyHash, undefined, 30_000);
+        await waitForTx(provider, session.txBodyHash, session.feePayerAddress, 30_000);
       } catch (error) {
         throw new Error(
           `${session.kind} did not confirm after submission (${submissionDiagnostic || "no ledger diagnostic"}).`,
@@ -122,10 +132,29 @@ it.runIf(Boolean(indexerUrl))("activates, pays and transfers a position over HTT
         );
       }
       for (let attempt = 0; attempt < 30; attempt++) {
-        if ((await actor.sdk.getTransactionSession(session.id)).status === "CONFIRMED") return;
+        if ((await actor.sdk.getTransactionSession(session.id)).status === "CONFIRMED") {
+          clearChainReadCache(provider);
+          return;
+        }
         await setTimeout(1_000);
       }
-      throw new Error("Position output was not reconciled");
+      const state = JSON.parse(await readFile(join(directory, "state.json"), "utf8")) as ProtocolState;
+      const stored = state.transactionSessions[session.id] as StoredTransactionSession;
+      const expected = (stored.activation ?? stored.continuation)?.output;
+      const tx = await provider.fetchTxInfo(session.txBodyHash);
+      const output = expected && await currentPositionOutput(provider, expected);
+      const fields = {
+        kind: session.kind,
+        expectedOutput: Boolean(expected),
+        indexedOutput: Boolean(output),
+        addressOutputCount: expected && (await provider.fetchAddressUTxOs(expected.address)).length,
+        inlineDatum: Boolean(output?.output.plutusData),
+        matchingOutput: Boolean(expected && matchesPositionOutput(output, expected, session.txBodyHash)),
+        block: Boolean(tx.block),
+        validContract: tx.validContract,
+        blockTimeType: tx.block ? typeof (await provider.fetchBlockInfo(tx.block)).time : null,
+      };
+      throw new Error(`Position output was not reconciled (${JSON.stringify(fields)})`);
     }
     const doc = await issuer.sdk.uploadDocument(new File(["agreement"], "agreement.txt"));
     await expect(newHolder.sdk.getDocumentUrl(doc.id)).rejects.toMatchObject({ code: "FORBIDDEN" });
