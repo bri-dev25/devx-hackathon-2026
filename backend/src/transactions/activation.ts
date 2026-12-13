@@ -108,14 +108,14 @@ export async function verifiedPayer(
   if (walletContext.networkId !== 0) {
     throw new ProtocolErrorImpl("WRONG_NETWORK", "Connect to Cardano Preprod", false);
   }
-  if (!walletContext.collateral.length) {
-    throw new ProtocolErrorImpl("INSUFFICIENT_COLLATERAL", "Wallet has no collateral", false);
-  }
   try {
     const payer = payerSnapshotFromWalletContext(walletContext, actor.address);
-    return await validatePayerSnapshotOnChain(payer, provider);
+    return await validatePayerSnapshotOnChain(payer, provider, true);
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
+    if (message === "Payer wallet has no collateral") {
+      throw new ProtocolErrorImpl("INSUFFICIENT_COLLATERAL", "Wallet has no suitable collateral", true);
+    }
     if (message.includes("authenticated address")) {
       throw new ProtocolErrorImpl("ACCOUNT_CHANGED", message, false);
     }
