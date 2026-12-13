@@ -62,6 +62,14 @@ en el frontend queda pendiente de coordinación con Bri.
   comprobación del snapshot del pagador. MeshJS puede devolver `null` como
   hash de script ausente desde el indexador y `undefined` desde CBOR. Se
   normalizaron esos valores; queda verificarlo con otra corrida.
+- La corrida siguiente, con `1b4e248`, superó la preparación de la
+  activación y la colección de firmas. El último witness devolvió
+  `UNAVAILABLE` con resultado de envío desconocido y el test abortó en
+  `protocol.integration.test.ts:92`. Aún no se comprobó si la transacción
+  llegó a cadena. El próximo paso es consultar el hash de la sesión en Yaci
+  tras esa respuesta y capturar un diagnóstico sanitizado de la llamada
+  `submitTx` para distinguir un rechazo del ledger de una respuesta
+  inesperada o perdida. Conservar el cuerpo, sin reintentar a ciegas.
 - El usuario puso `DEMETER_API_KEY` en el `.env` ignorado por Git. Una consulta
   de solo lectura al endpoint documentado de Demeter Preprod con el header
   `project_id` devolvió **HTTP 401**, con `INDEXER_URL` vacío. La clave aún no
