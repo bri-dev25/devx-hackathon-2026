@@ -493,6 +493,7 @@ function Shell({
   // detected from the connected address, so there is nothing to choose.
   const canSwitch = app.mode === "demo" && app.demo !== null;
   const address = app.session?.address ?? "";
+  const [connecting, setConnecting] = useState(false);
 
   useEffect(() => {
     if (!popOpen) return;
@@ -512,8 +513,35 @@ function Shell({
         <div className="right">
           <span className="net">
             <i />
-            {app.mode === "demo" ? `Preprod · ${t("demoBadge")}` : "Preprod"}
+            Cardano Preprod
           </span>
+          {!app.session && app.wallets.length > 0 ? (
+            // Nothing stands in for the visitor's own wallet. Until Lace is
+            // connected there is no address and no role to show, so the pill
+            // is the action that produces them.
+            <button
+              type="button"
+              className="wpill"
+              disabled={connecting}
+              onClick={() =>
+                void (async () => {
+                  setConnecting(true);
+                  try {
+                    const wallet = app.wallets[0];
+                    await app.connectWallet(wallet.id);
+                    await app.login();
+                  } catch {
+                    // The card below the bar carries the reason.
+                  } finally {
+                    setConnecting(false);
+                  }
+                })()
+              }
+            >
+              <span className="d" style={{ background: "var(--cobalt)", boxShadow: "none" }} />
+              <b>{connecting ? t("signingIn") : t("connect", { w: titleCase(app.wallets[0].name) })}</b>
+            </button>
+          ) : null}
           {app.session ? (
             <button
               type="button"

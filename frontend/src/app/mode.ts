@@ -5,10 +5,9 @@ export type AppMode = "demo" | "live";
 /**
  * Which environment the tab runs in.
  *
- * Sample data is the default, so the root route opens a working dashboard
- * instead of asking a first-time visitor to install a wallet before they have
- * seen anything. The environment is stated on every screen and the real
- * Preprod environment is one control away; `?mode=live` also selects it
+ * Cardano Preprod is the default: the app opens asking to connect a wallet, so
+ * the first address and role on screen are the visitor's own and never a
+ * stand-in. Sample data stays one control away, and `?mode=demo` selects it
  * directly and sticks for the tab.
  */
 export function resolveMode(): AppMode {
@@ -21,7 +20,7 @@ export function resolveMode(): AppMode {
   if (stored === "demo" || stored === "live") return stored;
   const fromEnv = import.meta.env.VITE_APP_MODE;
   if (fromEnv === "demo" || fromEnv === "live") return fromEnv;
-  return "demo";
+  return "live";
 }
 
 export function openMode(mode: AppMode, path = "/"): void {

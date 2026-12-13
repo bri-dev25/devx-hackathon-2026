@@ -83,11 +83,24 @@ export function lookFor(reference: string, lang: LuxLang): UnitLook {
   };
 }
 
-/** `USD 131.100` in Spanish, `USD 131,100` in English, with the real symbol. */
+/**
+ * What a figure is denominated in, as a person reads it.
+ *
+ * A contract is written in dollars and settles in a dollar stablecoin; on
+ * Preprod that token is issued as `tUSD`, and the network's own unit as
+ * `tADA`. The `t` is the ledger's marker for a test issue, not part of the
+ * currency, and it does not belong on a price, a balance or an instalment.
+ * The symbol the SDK returns is what gets signed either way.
+ */
+export function displaySymbol(asset: Asset): string {
+  return /^t(USD|ADA)$/i.test(asset.symbol) ? asset.symbol.slice(1).toUpperCase() : asset.symbol;
+}
+
+/** `USD 131.100` in Spanish, `USD 131,100` in English. */
 export function money(amount: Amount, asset: Asset, lang: LuxLang): string {
   const formatted = formatAmount(amount, asset.decimals);
   const whole = formatted.split(",")[0];
-  return `${asset.symbol} ${lang === "es" ? whole : whole.split(".").join(",")}`;
+  return `${displaySymbol(asset)} ${lang === "es" ? whole : whole.split(".").join(",")}`;
 }
 
 /** Basis points as the design writes a percentage: `2%`, `1,5%`. */
