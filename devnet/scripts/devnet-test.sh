@@ -97,8 +97,7 @@ teardown() {
   status=${1:-$?}
   trap - EXIT INT TERM # run once, even when a signal's exit re-fires EXIT
   if [ "$status" -ne 0 ]; then
-    echo "Recent devnet log:"
-    tail -n 80 "$LOG" 2>/dev/null || true
+    echo "Devnet diagnostics are in $LOG (may include disposable wallet keys)."
   fi
   echo "Tearing down the ephemeral devnet ..."
   stop_devnet
@@ -190,7 +189,12 @@ INDEXER_URL="$API_URL" node integration.test.mjs
 for component in off-chain backend protocol; do
   if [ -f "../$component/Justfile" ]; then
     echo "Running $component integration tests against the devnet ..."
-    INDEXER_URL="$API_URL" YACI_ADMIN_URL="http://localhost:10000" \
-      just -f "../$component/Justfile" test
+    if [ "${CARDANO_INIT_TEST_PREINSTALLED:-0}" = "1" ]; then
+      INDEXER_URL="$API_URL" YACI_ADMIN_URL="http://localhost:10000" \
+        npm --prefix "../$component" test
+    else
+      INDEXER_URL="$API_URL" YACI_ADMIN_URL="http://localhost:10000" \
+        just -f "../$component/Justfile" test
+    fi
   fi
 done

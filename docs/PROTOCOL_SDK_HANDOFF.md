@@ -50,8 +50,11 @@ en el frontend queda pendiente de coordinación con Bri.
 - Yaci requiere acceso a puertos locales y a su directorio de runtime fuera
   del workspace. El último intento con ese permiso llegó al arranque de Yano
   y falló al escribir su PID con `ENOSPC`. Después el usuario liberó espacio.
-  La comprobación más reciente reportó 13 GiB disponibles. Medir de nuevo
-  antes de ejecutar y registrar el primer fallo real.
+  Con el espacio recuperado, Yaci arrancó y pasó la prueba de humo del
+  indexador y blueprint. La suite se detuvo después en `npm install` de
+  off-chain con `Invalid Version` en Arborist. Los paquetes instalados ya
+  compilan. Reintentar con el modo de dependencias preinstaladas.
+- También pasaron las 24 pruebas del validador Aiken.
 - El usuario puso `DEMETER_API_KEY` en el `.env` ignorado por Git. Una consulta
   de solo lectura al endpoint documentado de Demeter Preprod con el header
   `project_id` devolvió **HTTP 401**, con `INDEXER_URL` vacío. La clave aún no
@@ -72,7 +75,7 @@ en el frontend queda pendiente de coordinación con Bri.
    export PATH="$PWD/.tooling/bin:$PWD/.tooling/node_modules/.bin:$PATH"
    npm --prefix off-chain run build
    npm --prefix backend run build
-   CARDANO_INIT_REQUIRE_DEVNET=1 just test-integration
+   CARDANO_INIT_REQUIRE_DEVNET=1 CARDANO_INIT_TEST_PREINSTALLED=1 just test-integration
    ```
 
 2. Corregir los fallos del E2E en orden. En especial, verificar la forma del
