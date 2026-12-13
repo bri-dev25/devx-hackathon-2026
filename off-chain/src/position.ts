@@ -265,6 +265,8 @@ export type TransferInput = {
   utxos: UTxO[];
   collateral: UTxO;
   scriptLovelace?: string;
+  /** The last slot for a prepared Preprod settlement. */
+  preprodInvalidHereafter?: number;
 };
 
 /**
@@ -281,7 +283,10 @@ export async function buildTransfer(deps: BuilderDeps, input: TransferInput): Pr
   const unit = payUnit(input.state);
   const lovelace = input.scriptLovelace ?? "2000000";
 
-  const tx = newBuilder(deps.provider);
+  const tx = newBuilder(deps.provider, deps.evaluator);
+  if (input.preprodInvalidHereafter !== undefined) {
+    tx.setNetwork("preprod").invalidHereafter(input.preprodInvalidHereafter);
+  }
   await tx
     .spendingPlutusScriptV3()
     .txIn(
@@ -358,6 +363,12 @@ export type ActivateInput = IdPolicyInput & {
   changeAddress: string;
   utxos: UTxO[];
   scriptLovelace?: string;
+  agreement?: {
+    developerAddress: string;
+    downPayment: bigint;
+    preprodInvalidHereafter: number;
+    collateral: UTxO;
+  };
 };
 
 export type ActivateResult = {
@@ -387,8 +398,14 @@ export async function buildActivate(
   );
   if (!seed) throw new Error("El UTxO semilla no está entre los de la billetera.");
 
-  const tx = newBuilder(deps.provider);
-  await tx
+  const tx = newBuilder(deps.provider, deps.evaluator);
+  if (input.agreement) {
+    const { input: collateralRef, output: collateralOutput } = input.agreement.collateral;
+    tx.setNetwork("preprod").invalidHereafter(input.agreement.preprodInvalidHereafter)
+      .requiredSignerHash(state.developer).requiredSignerHash(state.holder)
+      .txInCollateral(collateralRef.txHash, collateralRef.outputIndex, collateralOutput.amount, collateralOutput.address);
+  }
+  tx
     .txIn(seed.input.txHash, seed.input.outputIndex, seed.output.amount, seed.output.address)
     .mintPlutusScriptV3()
     .mint("1", policyId, input.positionIdHex)
@@ -398,8 +415,11 @@ export async function buildActivate(
       { unit: "lovelace", quantity: lovelace },
       { unit: `${policyId}${input.positionIdHex}`, quantity: "1" },
     ])
-    .txOutInlineDatumValue(positionDatum(state))
-    .changeAddress(input.changeAddress)
+    .txOutInlineDatumValue(positionDatum(state));
+  if (input.agreement && input.agreement.downPayment > 0n) {
+    tx.txOut(input.agreement.developerAddress, [{ unit: payUnit(state), quantity: input.agreement.downPayment.toString() }]);
+  }
+  await tx.changeAddress(input.changeAddress)
     .selectUtxosFrom(input.utxos)
     .complete();
 

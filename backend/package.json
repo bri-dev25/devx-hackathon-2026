@@ -1,0 +1,30 @@
+{
+  "name": "devx-hackathon-2026-backend",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "dev": "tsx src/main.ts"
+  },
+  "dependencies": {
+    "@cardano-foundation/cardano-verify-datasignature": "1.0.11",
+    "@meshsdk/core-cst": "2.0.1",
+    "@meshsdk/transaction": "2.0.1",
+    "@noble/hashes": "1.8.2",
+    "devx-hackathon-2026-off-chain": "file:../off-chain",
+    "devx-hackathon-2026-sdk": "file:../sdk"
+  },
+  "devDependencies": {
+    "@meshsdk/core": "2.0.1",
+    "@types/node": "22.20.8",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "2.1.9"
+  }
+}

@@ -9,3 +9,6 @@
 // bundle.
 export * from "./contract.js";
 export * from "./settings.js";
+export { type PositionProvider, type PositionState } from "./position.js";
+export * from "./payer.js";
+export * from "./deployed-position.js";
