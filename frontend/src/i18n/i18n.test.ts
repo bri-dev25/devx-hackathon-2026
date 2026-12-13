@@ -148,7 +148,7 @@ describe("product name", () => {
     }
     const html = readFileSync(path.join(process.cwd(), "index.html"), "utf8");
     expect(html).toContain("<title>Andiamo</title>");
-    expect(html).toContain('content="Andiamo —');
+    expect(html).toContain("Comprá en pozo sin quedar atrapado");
     expect(html).not.toMatch(/Cedo mi/i);
   });
 

@@ -26,12 +26,36 @@ describe("demo screens", () => {
   it("opens asking for the visitor's own wallet, with no stand-in address", async () => {
     // Cardano Preprod is the default, so nothing is signed in and no address
     // is shown until Lace supplies one.
-    await boot("/");
+    await boot("/app");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Conectá tu wallet");
     expect(screen.queryByTestId("repo-link")).toBeNull();
     expect(screen.getByText("Cardano Preprod")).toBeTruthy();
     expect(document.querySelector(".lux .wpill")).toBeNull();
     expect(document.body.textContent).not.toMatch(/1111111111|mock_/);
+  }, 20000);
+
+
+  it("serves the Andiamo landing at the root", async () => {
+    await boot("/");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Comprá en pozo sin quedar");
+    // Every way in points at the product, and the building ships with it.
+    const enters = Array.from(document.querySelectorAll<HTMLAnchorElement>('.andiamo a[href="/app"]'));
+    expect(enters.length).toBeGreaterThanOrEqual(3);
+    expect(document.querySelector(".andiamo")).toBeTruthy();
+    // No manual background picker survived the port.
+    expect(document.querySelector("#bgpick")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/Cargar fondo local/);
+  }, 20000);
+
+  it("translates the whole landing with its switcher", async () => {
+    await boot("/");
+    const en = Array.from(document.querySelectorAll<HTMLButtonElement>(".andiamo .lang button")).find(
+      (b) => b.textContent === "EN",
+    );
+    fireEvent.click(en!);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Buy off-plan without getting");
+    expect(screen.getAllByText("Enter the app").length).toBeGreaterThan(0);
+    expect(localStorage.getItem("cedo.locale")).toBe("en");
   }, 20000);
 
   it("serves the operating app at /app as well as at the root", async () => {
@@ -40,13 +64,13 @@ describe("demo screens", () => {
   }, 20000);
 
   it("calls the product Andiamo", async () => {
-    await boot("/?mode=demo");
+    await boot("/app?mode=demo");
     expect(screen.getAllByText("Andiamo").length).toBeGreaterThan(0);
     expect(document.body.textContent).not.toMatch(/Cedo mi/i);
   }, 20000);
 
   it("opens the operating app, not a marketing page", async () => {
-    await boot("/?mode=demo");
+    await boot("/app?mode=demo");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Tu posición contractual");
     expect(screen.queryByTestId("repo-link")).toBeNull();
     // The instrument, its seal and the legal wording the product must use.
@@ -65,7 +89,7 @@ describe("demo screens", () => {
   }, 20000);
 
   it("names the role from the connected address, not from a picker", async () => {
-    await boot("/?mode=demo");
+    await boot("/app?mode=demo");
     // The position its account issued says so: the pill reads the role off
     // the address, nothing is chosen.
     expect(await screen.findByText("Desarrolladora", {}, { timeout: 15000 })).toBeTruthy();
@@ -76,7 +100,7 @@ describe("demo screens", () => {
   }, 20000);
 
   it("fixes the instalment amount from the schedule", async () => {
-    await boot("/?mode=demo");
+    await boot("/app?mode=demo");
     const amount = document.querySelector<HTMLInputElement>(".lux .fld input.num");
     expect(amount).toBeTruthy();
     // The protocol pays the next instalment of the contract. The field shows
