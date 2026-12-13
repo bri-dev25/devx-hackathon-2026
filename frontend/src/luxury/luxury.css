@@ -1,0 +1,314 @@
+/* ======================================================================
+   The operating app.
+
+   Every rule is scoped under `.lux` so it never reaches the screens that
+   still use the older sheet. Values are the ones from the finished design;
+   do not round them here.
+   ====================================================================== */
+
+.lux {
+  --ink: #0F172A;
+  --stone: #78716C;
+  --stone2: #A8A29E;
+  --ivory: #FFFFFF;
+  --cobalt: #1D4ED8;
+  --teal: #0F766E;
+  --line: rgba(15, 23, 42, 0.10);
+  --line2: rgba(15, 23, 42, 0.06);
+  --bgimg: url("/bg-edificios.jpg");
+
+  font-family: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink);
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  background:
+    var(--bgimg) right bottom / cover no-repeat fixed,
+    radial-gradient(880px 520px at 90% 98%, rgba(15, 118, 110, 0.16), transparent 62%) fixed,
+    radial-gradient(760px 440px at 68% 72%, rgba(56, 189, 248, 0.16), transparent 66%) fixed,
+    linear-gradient(rgba(15, 23, 42, 0.035) 1px, transparent 1px) 0 0/56px 56px fixed,
+    linear-gradient(90deg, rgba(15, 23, 42, 0.035) 1px, transparent 1px) 0 0/56px 56px fixed,
+    linear-gradient(160deg, #F5F9FF 0%, #EBF4FF 55%, #FFFFFF 100%) fixed;
+}
+.lux * { box-sizing: border-box; margin: 0; }
+.lux .veil {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, rgba(248, 250, 252, 0.92) 0%, rgba(248, 250, 252, 0.78) 46%, rgba(248, 250, 252, 0.18) 76%, rgba(248, 250, 252, 0.02) 100%);
+}
+.lux .num { font-variant-numeric: tabular-nums; }
+.lux .mono { font-family: "Source Code Pro", ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
+.lux button { font-family: inherit; }
+.lux svg { display: block; }
+
+/* top floating bar */
+.lux .bar {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 16px clamp(12px, 3vw, 32px) 0;
+  padding: 10px 14px 10px 16px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 10px 30px -14px rgba(15, 23, 42, 0.18);
+}
+.lux .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; letter-spacing: -0.01em; color: var(--ink); }
+.lux .right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; position: relative; }
+.lux .net { display: inline-flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 500; color: var(--stone); border: 1px solid var(--line); border-radius: 999px; padding: 6px 11px; background: rgba(255, 255, 255, 0.7); }
+.lux .net i { width: 6px; height: 6px; border-radius: 50%; background: var(--cobalt); }
+.lux .wpill { display: inline-flex; align-items: center; gap: 9px; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 10px 6px 12px; cursor: pointer; font-size: 12px; color: var(--ink); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); transition: 0.15s; }
+.lux .wpill:hover { border-color: rgba(15, 23, 42, 0.22); }
+.lux .wpill[disabled] { cursor: default; }
+.lux .wpill .d { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14); }
+.lux .wpill b { font-weight: 600; }
+.lux .wpill .mono { font-size: 11.5px; color: var(--stone); }
+.lux .lang { display: inline-flex; background: rgba(255, 255, 255, 0.8); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.lux .lang button { border: 0; background: none; font: 600 11.5px "Poppins", sans-serif; padding: 5px 11px; border-radius: 999px; color: var(--stone); cursor: pointer; }
+.lux .lang button.on { background: var(--ink); color: #fff; }
+.lux .pop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  width: 352px;
+  max-width: calc(100vw - 24px);
+  z-index: 30;
+  display: none;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow: inset 0 1px 0 #fff, 0 30px 60px -20px rgba(15, 23, 42, 0.35);
+}
+.lux .pop.open { display: block; animation: lux-rise 0.18s ease; }
+.lux .pop h3 { font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+.lux .pop p { font-size: 12px; color: var(--stone); line-height: 1.5; margin-bottom: 10px; }
+.lux .wopt { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; border: 1px solid var(--line2); background: #fff; border-radius: 12px; padding: 10px 12px; margin-bottom: 6px; cursor: pointer; transition: 0.15s; }
+.lux .wopt:hover { border-color: rgba(15, 23, 42, 0.2); background: #FAFAF9; }
+.lux .wopt.on { border-color: var(--teal); background: rgba(15, 118, 110, 0.05); }
+.lux .wopt .r { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--stone2); flex: none; display: grid; place-items: center; }
+.lux .wopt.on .r { border-color: var(--teal); }
+.lux .wopt.on .r::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--teal); }
+.lux .wopt b { display: block; font-size: 13px; font-weight: 600; }
+.lux .wopt span { display: block; font-size: 11px; color: var(--stone); }
+.lux .popnote { font-size: 11px; color: var(--stone); line-height: 1.5; margin-top: 6px; }
+
+/* workspace */
+.lux main { position: relative; z-index: 2; display: flex; justify-content: flex-start; padding: 28px clamp(14px, 7vw, 128px) 90px; }
+.lux .card {
+  display: block;
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 588px;
+  border-radius: 28px;
+  padding: 26px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 1px 2px rgba(15, 23, 42, 0.05), 0 10px 24px -10px rgba(15, 23, 42, 0.12), 0 44px 90px -28px rgba(15, 23, 42, 0.30);
+}
+.lux .steps { display: flex; flex-direction: row; align-items: center; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+.lux .st { display: inline-flex; align-items: center; gap: 9px; border: 0; background: none; padding: 2px 0; font: 500 13px "Poppins", sans-serif; color: var(--stone2); cursor: default; }
+.lux .st b { width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; font-size: 12px; font-weight: 600; border: 1px solid var(--line); background: #fff; color: var(--stone); }
+.lux .st.on { color: var(--ink); }
+.lux .st.on b { background: var(--ink); border-color: var(--ink); color: #fff; }
+.lux .st.done { color: var(--ink); cursor: pointer; }
+.lux .st.done b { background: var(--teal); border-color: var(--teal); color: #fff; }
+.lux .chev { color: var(--stone2); font-size: 13px; }
+.lux h1 { font-size: 21px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.25; }
+.lux .sub { font-size: 13px; color: var(--stone); margin: 6px 0 18px; line-height: 1.55; }
+.lux .lbl { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--stone); margin-bottom: 7px; }
+
+/* unit selector */
+.lux .dd { position: relative; margin-bottom: 16px; }
+.lux .ddb { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 14px; padding: 11px 14px; cursor: pointer; transition: 0.15s; }
+.lux .ddb:hover { border-color: rgba(15, 23, 42, 0.24); }
+.lux .ddb b { display: block; font-size: 14.5px; font-weight: 600; }
+.lux .ddb span { display: block; font-size: 12px; color: var(--stone); }
+.lux .ddl { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 15; display: none; background: rgba(255, 255, 255, 0.98); border: 1px solid var(--line); border-radius: 14px; padding: 6px; box-shadow: 0 26px 50px -18px rgba(15, 23, 42, 0.35); }
+.lux .ddl.open { display: block; animation: lux-rise 0.15s ease; }
+.lux .ddo { width: 100%; text-align: left; border: 0; background: none; padding: 9px 10px; border-radius: 10px; cursor: pointer; }
+.lux .ddo:hover, .lux .ddo.on { background: #F5F5F4; }
+.lux .ddo b { display: block; font-size: 13.5px; font-weight: 600; }
+.lux .ddo span { display: block; font-size: 11.5px; color: var(--stone); }
+
+/* instrument */
+.lux .inst-wrap { position: relative; margin: 0 0 26px; perspective: 1100px; }
+.lux .inst-wrap::before, .lux .inst-wrap::after { content: ""; position: absolute; border-radius: 0 0 18px 18px; z-index: 0; }
+.lux .inst-wrap::before { left: 16px; right: 16px; bottom: -8px; height: 40px; background: linear-gradient(#D6D3D1, #B5B0AB); opacity: 0.8; box-shadow: 0 8px 14px -8px rgba(15, 23, 42, 0.35); }
+.lux .inst-wrap::after { left: 32px; right: 32px; bottom: -15px; height: 40px; background: linear-gradient(#E7E5E4, #CFCBC7); opacity: 0.7; z-index: -1; }
+.lux .inst {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: 20px;
+  padding: 20px 20px 16px;
+  color: #FAFAF9;
+  background: linear-gradient(150deg, #3A3532 0%, #211E1C 48%, #111827 100%);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(0, 0, 0, 0.4), 0 22px 36px -16px rgba(15, 23, 42, 0.6);
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--ty, 0px));
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.lux .inst:hover { --ty: -3px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 -1px 0 rgba(0, 0, 0, 0.4), 0 34px 46px -18px rgba(15, 23, 42, 0.65); }
+.lux .inst::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  background: linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px) 0 0/28px 28px, linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px) 0 0/28px 28px;
+  -webkit-mask-image: linear-gradient(120deg, #000, transparent 70%);
+  mask-image: linear-gradient(120deg, #000, transparent 70%);
+}
+.lux .inst::after {
+  content: "";
+  position: absolute;
+  inset: -40% -20%;
+  pointer-events: none;
+  background: linear-gradient(112deg, transparent 38%, rgba(255, 255, 255, 0.07) 46%, rgba(231, 229, 228, 0.20) 50%, rgba(255, 255, 255, 0.06) 54%, transparent 62%);
+  transform: translateX(var(--sx, -12%));
+  transition: transform 0.5s ease;
+}
+.lux .inst:hover::after { --sx: 12%; }
+.lux .inst > * { position: relative; z-index: 1; }
+.lux .ih { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.lux .itag { font-size: 10px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #D6D3D1; line-height: 1.5; }
+.lux .seal { display: inline-flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 600; color: #99F6E4; border: 1px solid rgba(94, 234, 212, 0.4); background: rgba(15, 118, 110, 0.30); border-radius: 999px; padding: 4px 10px 4px 7px; white-space: nowrap; }
+.lux .it { font-size: 23px; font-weight: 600; letter-spacing: -0.02em; margin-top: 12px; line-height: 1.2; }
+.lux .is { font-size: 12.5px; color: #D6D3D1; margin-top: 3px; }
+.lux .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 12px; margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.lux .fct.w { grid-column: 1/-1; }
+.lux .fct span { display: block; font-size: 10.5px; color: #A8A29E; letter-spacing: 0.03em; margin-bottom: 2px; }
+.lux .fct b { display: block; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: #FAFAF9; line-height: 1.35; }
+.lux .ok-chip { display: inline-flex; align-items: center; gap: 6px; color: #99F6E4; font-weight: 600; font-size: 13px; }
+.lux .ok-chip i { width: 7px; height: 7px; border-radius: 50%; background: #2DD4BF; }
+.lux .ifoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; font-size: 11px; color: #A8A29E; flex-wrap: wrap; }
+.lux .ifoot .mono { color: #D6D3D1; font-size: 11px; }
+.lux .legal { font-size: 11.5px; color: var(--stone); line-height: 1.5; margin: -6px 0 16px; text-align: center; }
+.lux .hbtn { display: flex; align-items: center; justify-content: space-between; width: 100%; border: 0; background: none; color: var(--ink); font: 500 13px "Poppins", sans-serif; padding: 10px 2px; border-top: 1px solid var(--line2); cursor: pointer; }
+.lux .hbtn svg { transition: transform 0.2s; }
+.lux .hbtn.open svg { transform: rotate(180deg); }
+.lux .hist { display: none; margin-bottom: 12px; }
+.lux .hist.open { display: block; animation: lux-rise 0.2s ease; }
+.lux .hr { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; padding: 7px 0; border-bottom: 1px dashed var(--line); }
+.lux .hr span:first-child { color: var(--stone); }
+.lux .hr .mono { font-size: 11px; color: var(--stone2); }
+.lux .hn { font-size: 11px; color: var(--stone); line-height: 1.5; margin-top: 8px; }
+
+/* forms */
+.lux .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: rgba(15, 23, 42, 0.05); border-radius: 14px; padding: 4px; margin-bottom: 16px; }
+.lux .seg button { border: 0; background: none; font: 500 13.5px "Poppins", sans-serif; color: var(--stone); padding: 10px; border-radius: 11px; cursor: pointer; transition: 0.15s; }
+.lux .seg button.on { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1), 0 4px 10px -4px rgba(15, 23, 42, 0.14); }
+.lux .fld { display: block; margin-bottom: 13px; }
+.lux .fld span { display: block; font-size: 12px; font-weight: 500; color: #44403C; margin-bottom: 6px; }
+.lux .fld input { width: 100%; font: 400 14.5px "Poppins", sans-serif; padding: 12px 14px; border: 1px solid rgba(15, 23, 42, 0.16); border-radius: 12px; color: var(--ink); background: #fff; outline: none; transition: 0.15s; }
+.lux .fld input.mono { font-size: 12.5px; }
+.lux .fld input:focus { border-color: var(--cobalt); box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14); }
+.lux .ex { background: none; border: 0; padding: 0; font: 400 13px "Poppins", sans-serif; color: var(--cobalt); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; margin: 0 0 6px; }
+.lux .err { color: #B42318; font-size: 12.5px; min-height: 20px; margin-bottom: 6px; }
+.lux .btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 9px; border: 0; background: var(--ink); color: #fff; font: 600 14.5px "Poppins", sans-serif; padding: 14px; border-radius: 14px; cursor: pointer; transition: 0.15s; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 10px 20px -10px rgba(15, 23, 42, 0.6); }
+.lux .btn:hover { background: #1E293B; transform: translateY(-1px); }
+.lux .btn:disabled { opacity: 0.6; cursor: wait; transform: none; }
+.lux .btn.cob { background: var(--cobalt); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 10px 20px -10px rgba(29, 78, 216, 0.7); }
+.lux .btn.cob:hover { background: #1E40AF; }
+.lux .btn.teal { background: var(--teal); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 10px 20px -10px rgba(15, 118, 110, 0.7); }
+.lux .btn.teal:hover { background: #115E59; }
+.lux .btn.lock { background: #E7E5E4; color: #78716C; box-shadow: none; cursor: not-allowed; transform: none; }
+.lux .back { display: block; margin: 12px auto 0; background: none; border: 0; color: var(--stone); font: 500 13px "Poppins", sans-serif; cursor: pointer; }
+.lux table { width: 100%; border-collapse: collapse; margin: 2px 0 16px; }
+.lux td { padding: 10px 0; border-bottom: 1px solid var(--line2); font-size: 13px; vertical-align: top; }
+.lux td:first-child { color: var(--stone); padding-right: 12px; }
+.lux td:last-child { text-align: right; font-weight: 500; }
+.lux tr.tot td { border-bottom: 0; font-weight: 600; }
+.lux .note { font-size: 12px; color: var(--stone); line-height: 1.5; margin: -6px 0 14px; }
+
+/* guard strip */
+.lux .guard { border: 1px solid var(--line); border-radius: 18px; background: rgba(250, 250, 249, 0.9); padding: 14px; margin-bottom: 16px; }
+.lux .gh { font-size: 13px; font-weight: 600; }
+.lux .gs { font-size: 11.5px; color: var(--stone); line-height: 1.5; margin: 3px 0 10px; }
+.lux .gr { border-top: 1px solid var(--line2); padding: 10px 0; }
+.lux .gt { display: flex; align-items: center; gap: 10px; }
+.lux .gn { width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; flex: none; font-size: 12px; font-weight: 600; background: #fff; border: 1px solid var(--line); color: var(--stone); }
+.lux .gm { flex: 1; min-width: 0; }
+.lux .gm b { display: block; font-size: 13px; font-weight: 600; }
+.lux .gm .mono { display: block; font-size: 10.5px; color: var(--stone); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lux .chip { font-size: 10.5px; font-weight: 600; padding: 4px 9px; border-radius: 999px; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+.lux .chip.signed { background: rgba(15, 118, 110, 0.12); color: var(--teal); }
+.lux .chip.pending { background: rgba(29, 78, 216, 0.10); color: var(--cobalt); }
+.lux .chip.locked { background: rgba(120, 113, 108, 0.14); color: #57534E; }
+.lux .gr.signed .gn { background: var(--teal); border-color: var(--teal); color: #fff; }
+.lux .gact { margin: 10px 0 0 34px; }
+.lux .gact .btn { padding: 11px; font-size: 13.5px; border-radius: 12px; }
+.lux .why { display: flex; gap: 7px; align-items: flex-start; font-size: 11.5px; color: #57534E; line-height: 1.5; margin: 8px 0 0 34px; }
+.lux .why svg { flex: none; margin-top: 2px; color: var(--stone); }
+.lux .txs { margin: 6px 0 0 34px; font-size: 11px; color: var(--stone); }
+.lux .txs .mono { color: var(--stone); }
+
+/* modal */
+.lux-overlay { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, 0.30); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); font-family: "Poppins", system-ui, sans-serif; color: #0F172A; }
+.lux-overlay.open { display: flex; animation: lux-fade 0.2s ease; }
+.lux-overlay * { box-sizing: border-box; margin: 0; }
+.lux-overlay .modal { width: 100%; max-width: 430px; max-height: 92vh; overflow: auto; background: #fff; border-radius: 22px; padding: 24px; border: 1px solid rgba(15, 23, 42, 0.10); box-shadow: inset 0 1px 0 #fff, 0 40px 90px -24px rgba(15, 23, 42, 0.55); animation: lux-rise 0.25s ease; }
+.lux-overlay .mh { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.lux-overlay .lace { width: 34px; height: 34px; border-radius: 11px; background: linear-gradient(145deg, #3A3532, #111827); display: grid; place-items: center; color: #fff; flex: none; }
+.lux-overlay h2 { font-size: 16.5px; font-weight: 600; line-height: 1.25; }
+.lux-overlay .s { font-size: 12.5px; color: #78716C; }
+.lux-overlay .swap { border: 1px solid rgba(15, 23, 42, 0.10); border-radius: 14px; padding: 12px; background: #FAFAF9; margin: 2px 0 14px; font-size: 12.5px; }
+.lux-overlay .swap div { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; }
+.lux-overlay .swap div span:first-child { color: #78716C; }
+.lux-overlay .swap .t { border-top: 1px dashed rgba(15, 23, 42, 0.10); margin-top: 6px; padding-top: 8px; font-weight: 600; }
+.lux-overlay .mono { font-family: "Source Code Pro", ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
+.lux-overlay .num { font-variant-numeric: tabular-nums; }
+.lux-overlay table { width: 100%; border-collapse: collapse; margin: 2px 0 16px; }
+.lux-overlay td { padding: 10px 0; border-bottom: 1px solid rgba(15, 23, 42, 0.06); font-size: 13px; vertical-align: top; }
+.lux-overlay td:first-child { color: #78716C; padding-right: 12px; }
+.lux-overlay td:last-child { text-align: right; font-weight: 500; }
+.lux-overlay .btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 9px; border: 0; background: #0F172A; color: #fff; font: 600 14.5px "Poppins", sans-serif; padding: 14px; border-radius: 14px; cursor: pointer; transition: 0.15s; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 10px 20px -10px rgba(15, 23, 42, 0.6); }
+.lux-overlay .btn:disabled { opacity: 0.6; cursor: wait; }
+.lux-overlay .btn.cob { background: #1D4ED8; }
+.lux-overlay .btn.teal { background: #0F766E; }
+.lux-overlay .back { display: block; margin: 12px auto 0; background: none; border: 0; color: #78716C; font: 500 13px "Poppins", sans-serif; cursor: pointer; }
+.lux-overlay .err { color: #B42318; font-size: 12.5px; margin-bottom: 8px; }
+
+@keyframes lux-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lux-rise { from { opacity: 0; transform: translateY(10px) scale(0.985); } to { opacity: 1; transform: none; } }
+.lux .fade { animation: lux-rise 0.28s ease; }
+.lux .okc { width: 56px; height: 56px; border-radius: 18px; background: rgba(15, 118, 110, 0.12); color: var(--teal); display: grid; place-items: center; margin: 0 auto 14px; }
+.lux .rc { text-align: center; }
+.lux .rc table { text-align: left; }
+.lux .hash { display: block; background: #FAFAF9; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 11.5px; word-break: break-all; text-align: left; margin: 6px 0 12px; }
+.lux .lnk { display: inline-block; color: var(--cobalt); font-weight: 600; font-size: 13.5px; text-decoration: none; margin-bottom: 14px; }
+.lux .lnk:hover { text-decoration: underline; }
+.lux .fine { font-size: 11.5px; color: var(--stone); line-height: 1.5; margin-bottom: 16px; }
+.lux .rl { text-align: left; font-size: 12px; font-weight: 500; color: #44403C; }
+
+.lux :focus-visible, .lux-overlay :focus-visible { outline: 2px solid var(--cobalt, #1D4ED8); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .lux *, .lux-overlay * { animation: none !important; transition: none !important; }
+}
+@media (max-width: 900px) {
+  .lux main { justify-content: center; padding-left: 14px; padding-right: 14px; }
+}
+@media (max-width: 560px) {
+  .lux .card { padding: 20px 16px; border-radius: 24px; }
+  .lux .facts { grid-template-columns: 1fr 1fr; }
+  .lux .it { font-size: 20px; }
+  .lux .bar { margin: 10px 10px 0; }
+  .lux .net { display: none; }
+  .lux .wpill .mono { display: none; }
+  .lux .gact, .lux .why, .lux .txs { margin-left: 0; }
+}

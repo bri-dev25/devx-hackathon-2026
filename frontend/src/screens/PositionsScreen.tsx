@@ -1,81 +1,106 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
+import { Link } from "react-router-dom";
 
 import type { PositionSummary, TransferRequest } from "../../../sdk/types";
 
 import { useApp } from "../app/AppContext";
-import { PropertyCard } from "../components/PropertyCard";
+import { useWorkspace } from "../app/WorkspaceContext";
+import { ContractCard } from "../components/ContractCard";
 import { Empty, ErrorNote, Loading, Page } from "../components/ui";
 import { useI18n } from "../i18n/LanguageProvider";
-import { positionNeedsAction, transferNeedsAction } from "../lib/properties";
+import { formatIsoDate } from "../lib/dates";
+import { partyName } from "../lib/people";
+import { positionNeedsAction } from "../lib/property";
+import { contractTags } from "../lib/tags";
 
+/**
+ * Mis contratos (holder) / Contratos (developer): every position this account
+ * takes part in, with the figures a reader acts on and the way into each one.
+ *
+ * Which side of a contract the account is on comes from the position itself —
+ * `holderAddress` and `developerAddress` — so an account on both sides sees
+ * both groups, correctly labelled, without a role switch.
+ */
 export function PositionsScreen() {
-  const { sdk, session } = useApp();
+  const { session } = useApp();
+  const { positions, transfers, loading, error } = useWorkspace();
   const { t } = useI18n();
-  const [positions, setPositions] = useState<PositionSummary[] | null>(null);
-  const [transfers, setTransfers] = useState<TransferRequest[]>([]);
-  const [error, setError] = useState<unknown>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all([sdk.getPositions(), sdk.getTransferRequests()]).then(
-      ([nextPositions, nextTransfers]) => {
-        if (cancelled) return;
-        setPositions(nextPositions);
-        setTransfers(nextTransfers);
-      },
-      (caught) => {
-        if (!cancelled) setError(caught);
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [sdk, session?.userId]);
+  const me = session?.address ?? "";
+  const held = useMemo(() => positions.filter((item) => item.holderAddress === me), [me, positions]);
+  const developed = useMemo(
+    () => positions.filter((item) => item.developerAddress === me && item.holderAddress !== me),
+    [me, positions],
+  );
+
+  if (loading) return <Loading label={t("loading.contracts")} />;
 
   return (
-    <Page title={t("positions.title")} lede={t("positions.lede")}>
+    <Page
+      title={held.length > 0 ? t("positions.title") : t("positions.titleDeveloper")}
+      lede={held.length > 0 && developed.length === 0 ? t("positions.lede") : t("positions.ledeDeveloper")}
+    >
       <ErrorNote error={error} />
-      {positions === null && !error ? <Loading /> : null}
-      {positions && positions.length === 0 ? (
-        <Empty title={t("positions.emptyTitle")} body={t("positions.emptyBody")} />
+
+      {positions.length === 0 ? (
+        <>
+          <Empty title={t("positions.emptyTitle")} body={t("positions.emptyBody")} />
+          <Link className="button primary" to="/offers/new">
+            {t("home.newOffer")}
+          </Link>
+        </>
       ) : null}
-      <div className="property-grid">
-        {[...(positions ?? [])]
-          .sort((left, right) => Number(/rojas/i.test(right.propertyReference)) - Number(/rojas/i.test(left.propertyReference)))
-          .map((position, index) => {
-          const openTransfer = transfers.some(
-            (request) => request.positionId === position.id && transferNeedsAction(request.status),
-          );
-          const needsAction = positionNeedsAction(position, openTransfer);
-          return (
-            <PropertyCard
-              key={position.id}
-              reference={position.propertyReference}
-              amount={position.paidAmount}
-              amountCaption={t("home.paidCaption")}
-              asset={position.asset}
-              primary={index === 0}
-              href={`/positions/${position.id}`}
-              cta={t("cta.position")}
-              pills={[
-                { label: t("pill.construction") },
-                {
-                  label: t("pill.installments", {
-                    paid: position.paidInstallments,
-                    total: position.totalInstallments,
-                  }),
-                },
-                { label: needsAction ? t("pill.action") : t("pill.upToDate"), tone: needsAction ? "warn" : "good" },
-              ]}
-              progress={{
-                paid: position.paidAmount,
-                total: position.totalPrice,
-                tone: needsAction ? "warn" : "good",
-              }}
-            />
-          );
-        })}
-      </div>
+
+      {held.length > 0 ? <Group list={held} transfers={transfers} me={me} highlightFirst /> : null}
+      {developed.length > 0 ? (
+        <Group label={t("positions.asDeveloper")} list={developed} transfers={transfers} me={me} />
+      ) : null}
     </Page>
+  );
+}
+
+function Group({
+  label,
+  list,
+  transfers,
+  me,
+  highlightFirst = false,
+}: {
+  label?: string;
+  list: PositionSummary[];
+  transfers: TransferRequest[];
+  me: string;
+  highlightFirst?: boolean;
+}) {
+  const { t, locale } = useI18n();
+  return (
+    <section className="stack">
+      {label ? <h2>{label}</h2> : null}
+      <div className="contract-grid">
+        {list.map((position, index) => (
+          <ContractCard
+            key={position.id}
+            reference={position.propertyReference}
+            asset={position.asset}
+            paidAmount={position.paidAmount}
+            outstandingAmount={position.outstandingAmount}
+            totalPrice={position.totalPrice}
+            paidInstallments={position.paidInstallments}
+            totalInstallments={position.totalInstallments}
+            tags={contractTags(position, transfers, t)}
+            href={`/positions/${position.id}`}
+            cta={t("cta.position")}
+            primary={highlightFirst && index === 0}
+            tone={positionNeedsAction(position, false) ? "warn" : "good"}
+            nextDue={position.nextInstallment ? formatIsoDate(position.nextInstallment.dueDate, locale) : null}
+            developer={
+              position.holderAddress === me
+                ? partyName(position.developerAddress).text
+                : partyName(position.holderAddress).text
+            }
+          />
+        ))}
+      </div>
+    </section>
   );
 }

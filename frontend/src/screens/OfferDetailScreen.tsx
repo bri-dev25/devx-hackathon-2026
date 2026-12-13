@@ -4,11 +4,12 @@ import { Link, useParams } from "react-router-dom";
 import type { Offer, TransactionSession } from "../../../sdk/types";
 
 import { useApp } from "../app/AppContext";
+import { useWorkspace } from "../app/WorkspaceContext";
 import { useI18n } from "../i18n/LanguageProvider";
 import { SigningPanel } from "../components/SigningPanel";
 import { useBusy } from "../components/useBusy";
 import {
-  AddressValue,
+  PersonName,
   Badge,
   Card,
   CopyLink,
@@ -23,10 +24,13 @@ import {
 import { formatIsoDate, formatTimestamp } from "../lib/dates";
 import { formatAmount, formatFeeBps } from "../lib/money";
 import { offerStatus } from "../lib/status";
+import { propertyView } from "../lib/property";
+import { OriginalListing } from "../components/workspace";
 
 export function OfferDetailScreen() {
   const { offerId = "" } = useParams();
-  const { sdk, ensureAccount } = useApp();
+  const { sdk, ensureAccount, session: auth } = useApp();
+  const { reload } = useWorkspace();
   const { t } = useI18n();
   const { pending, error, run } = useBusy();
   const [offer, setOffer] = useState<Offer | null>(null);
@@ -59,17 +63,23 @@ export function OfferDetailScreen() {
   }
   if (!offer) return <Loading />;
   const status = offerStatus(offer.status);
+  const property = propertyView(offer.propertyReference);
 
   return (
-    <Page title={offer.propertyReference} lede={t("offer.lede")}>
+    <Page title={property.name} lede={t("offer.lede")}>
       <div className="status-line">
         <Badge label={t(status.key)} tone={status.tone} />
         <span className="muted">{t("offer.created", { when: formatTimestamp(offer.createdAt) })}</span>
+        <OriginalListing url={property.originalUrl} />
       </div>
-      <Card title={t("offer.link")}>
-        <CopyLink url={offer.shareUrl} />
-        <p className="muted">{t("offer.linkHint")}</p>
-      </Card>
+      {/* The invitation belongs to whoever issued it, and only while it is
+          still open: the designated buyer has no one to forward it to, and an
+          activated offer cannot be taken up again. */}
+      {offer.developerAddress === auth?.address && offer.status === "OPEN" ? (
+        <Card title={t("offer.link")}>
+          <CopyLink url={offer.shareUrl} body={t("share.offerBody")} next={t("share.offerNext")} />
+        </Card>
+      ) : null}
       <Card
         title={t("offer.contract")}
         action={
@@ -89,10 +99,10 @@ export function OfferDetailScreen() {
           </Row>
           <Row label={t("offer.fee")}>{formatFeeBps(offer.transferFeeBps)}</Row>
           <Row label={t("detail.developer")}>
-            <AddressValue value={offer.developerAddress} />
+            <PersonName address={offer.developerAddress} />
           </Row>
           <Row label={t("offer.buyer")}>
-            <AddressValue value={offer.buyerAddress} />
+            <PersonName address={offer.buyerAddress} />
           </Row>
           <Row label={t("detail.hash")}>
             <Fingerprint value={offer.agreementHash} />
@@ -154,6 +164,7 @@ export function OfferDetailScreen() {
             onClick={() =>
               void run(async () => {
                 setOffer(await sdk.cancelOffer(offer.id));
+                await reload();
               })
             }
           >
@@ -173,6 +184,7 @@ export function OfferDetailScreen() {
             setSession(next);
             if (next.status === "CONFIRMED" || next.status === "EXPIRED" || next.status === "FAILED" || next.status === "STALE") {
               void load().catch((caught) => setLoadError(caught));
+              void reload();
             }
           }}
         />

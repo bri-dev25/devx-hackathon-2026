@@ -1,109 +1,141 @@
-import { Link } from "react-router-dom";
+import { useEffect } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { useApp } from "../app/AppContext";
-import { DEMO_ACTOR_LIST, DEMO_ASSET } from "../demo/actors";
+import { DEMO_ACTOR_LIST } from "../demo/actors";
 import { readPublicConfig } from "../config";
-import { DemoTools } from "../components/DemoDock";
-import { AddressValue, Banner, Card, ErrorNote, Loading, Money, Page, Row, Rows } from "../components/ui";
+import { Banner, Card, ErrorNote, Loading, Page } from "../components/ui";
+import { Callout } from "../components/workspace";
 import { useBusy } from "../components/useBusy";
 import { useI18n } from "../i18n/LanguageProvider";
+import { initials } from "../lib/property";
 
+/**
+ * Signing in. Nothing else: once there is a session this redirects to the
+ * account screen, so the signed-in state is never two screens in two shapes.
+ *
+ * The browser asks the wallet to sign a challenge the SDK issued. No seed
+ * phrase, no private key, and no transaction is built here.
+ */
 export function ConnectScreen() {
   const app = useApp();
   const { t } = useI18n();
+  const navigate = useNavigate();
   const config = readPublicConfig();
   const { pending, error, run } = useBusy();
-  const actor = DEMO_ACTOR_LIST.find((item) => item.address === app.session?.address);
+  const [params] = useSearchParams();
   const onMainnet = app.connection?.networkId === 1;
+
+  /**
+   * Where to land once signed in. `next` carries the private link the visitor
+   * followed; only an in-app path is accepted, so a crafted link can never
+   * send someone off site after they authenticate.
+   */
+  const next = safeNext(params.get("next"));
+
+  useEffect(() => {
+    if (app.session) navigate(next, { replace: true });
+  }, [app.session, navigate, next]);
 
   if (app.booting) return <Loading label={t("loading.session")} />;
 
   return (
     <Page title={t("connect.title")} lede={t("connect.lede")}>
-      {config.blocked ? <Banner tone="bad" title={t("banner.blocked")}>{config.blocked}</Banner> : null}
-      {config.previewNote ? <Banner tone="warn" title={t("banner.preview")}>{config.previewNote}</Banner> : null}
+      {config.blocked ? (
+        <Banner tone="bad" title={t("banner.blocked")}>
+          {config.blocked}
+        </Banner>
+      ) : null}
+      {config.previewNote ? (
+        <Banner tone="warn" title={t("banner.preview")}>
+          {config.previewNote}
+        </Banner>
+      ) : null}
       <ErrorNote error={error} />
-      {app.authError ? <Banner tone="warn" title={t("banner.account")}>{app.authError}</Banner> : null}
-
-      {app.session ? (
-        <Card title={t("connect.session")}>
-          <Rows>
-            <Row label={t("connect.identity")}>
-              <AddressValue value={app.session.address} />
-              {actor ? <small>{actor.label}</small> : null}
-            </Row>
-            <Row label={t("connect.expectedNetwork")}>{config.networkLabel}</Row>
-            <Row label={t("connect.walletNetwork")}>{onMainnet ? t("connect.mainnet") : t("connect.testnet")}</Row>
-          </Rows>
-          <Balance />
-          <div className="button-row">
-            <Link className="button primary" to="/offers">
-              {t("connect.goOffers")}
-            </Link>
-            <button type="button" className="button" onClick={() => void app.logout()}>
-              {t("connect.logout")}
-            </button>
-          </div>
-        </Card>
-      ) : (
-        <Card title={app.mode === "demo" ? t("connect.demoWallet") : t("connect.wallet")}>
-          <div className="wallet-panel">
-            <span className="network-chip" data-tone={onMainnet ? "warn" : "good"}>
-              {t("connect.preprod")}
-            </span>
-            <p>{t("connect.preprodBody")}</p>
-            {app.mode === "demo" ? (
-              <p>{t("connect.demoPick")}</p>
-            ) : (
-              <WalletPicker
-                pending={pending}
-                selectedId={app.connection?.walletId}
-                onConnect={(walletId) => void run(() => app.connectWallet(walletId))}
-              />
-            )}
-            {app.connection ? <Balance /> : null}
-            {app.mode === "live" && app.wallets.length === 0 ? (
-              <button type="button" className="button primary" onClick={app.enterDemo}>
-                {t("connect.enterDemo")}
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="button primary"
-                data-testid="login"
-                disabled={pending || Boolean(config.blocked) || (app.mode === "live" && !app.connection)}
-                onClick={() =>
-                  void run(async () => {
-                    if (app.mode === "demo" && !app.connection) await app.connectWallet("demo");
-                    await app.login();
-                  })
-                }
-              >
-                {pending ? t("connect.signing") : t("connect.signIn")}
-              </button>
-            )}
-            {app.mode === "live" && app.wallets.length > 0 ? (
-              <p className="muted">{t("connect.seed")}</p>
-            ) : null}
-          </div>
-        </Card>
-      )}
+      {app.authError ? (
+        <Banner tone="warn" title={t("banner.account")}>
+          {t(authMessage(app.authError))}
+        </Banner>
+      ) : null}
 
       {app.mode === "demo" ? (
-        <Card>
-          <DemoTools />
+        <Card title={t("connect.demoWallet")}>
+          <p className="muted">{t("connect.demoPick")}</p>
+          <ul className="actor-choices">
+            {DEMO_ACTOR_LIST.map((actor) => (
+              <li key={actor.id}>
+                <button
+                  type="button"
+                  className="wallet-choice"
+                  data-testid={`actor-${actor.id}`}
+                  disabled={pending || app.demo?.busy}
+                  onClick={() => void app.demo?.switchActor(actor.id)}
+                >
+                  <span className="avatar" aria-hidden="true">
+                    {initials(actor.label)}
+                  </span>
+                  <span>
+                    <strong>{actor.label}</strong>
+                    <small>{actor.hint}</small>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <Callout>{t("connect.demoNote")}</Callout>
         </Card>
       ) : (
-        <Card title={t("connect.demoTour")}>
-          <p>{t("connect.demoTourBody")}</p>
-          {app.wallets.length > 0 ? (
-            <button type="button" className="button" onClick={app.enterDemo}>
-              {t("connect.enterDemo")}
+        <Card title={t("connect.wallet")}>
+          <div className="wallet-panel">
+            <span className="env-chip" data-env={onMainnet ? "demo" : "live"}>
+              {t("env.preprod")}
+            </span>
+            <p className="muted">{t("connect.preprodBody")}</p>
+            <WalletPicker
+              pending={pending}
+              selectedId={app.connection?.walletId}
+              onConnect={(walletId) => void run(() => app.connectWallet(walletId))}
+            />
+            <button
+              type="button"
+              className="button primary"
+              data-testid="login"
+              disabled={pending || Boolean(config.blocked) || !app.connection}
+              onClick={() => void run(() => app.login())}
+            >
+              {pending ? t("connect.signing") : t("connect.signIn")}
             </button>
-          ) : null}
+            <p className="muted">{t("connect.seed")}</p>
+          </div>
         </Card>
       )}
+
+      <EnvironmentSwitch />
     </Page>
+  );
+}
+
+/**
+ * The one control that changes environment, in both directions.
+ *
+ * Deliberately a single quiet line rather than a card with its own pitch:
+ * choosing an environment is a setting, not a step in signing in.
+ */
+export function EnvironmentSwitch() {
+  const { mode, enterDemo, demo } = useApp();
+  const { t } = useI18n();
+  return (
+    <p className="env-switch">
+      <span>{mode === "demo" ? t("env.demoBody") : t("env.preprodBody")}</span>
+      <button
+        type="button"
+        className="link-button"
+        data-testid="switch-env"
+        onClick={() => (mode === "demo" ? demo?.exitDemo() : enterDemo())}
+      >
+        {mode === "demo" ? t("env.goLive") : t("env.goDemo")}
+      </button>
+    </p>
   );
 }
 
@@ -152,22 +184,20 @@ function WalletPicker({
   );
 }
 
-function Balance() {
-  const { balance, mode } = useApp();
-  const { t } = useI18n();
-  if (!balance) return null;
-  const tusd = balance.assets.find((asset) => asset.assetId === DEMO_ASSET.id);
-  return (
-    <Rows>
-      <Row label={t("connect.ada")}>
-        <Money amount={balance.lovelace} asset={{ symbol: "ADA", decimals: 6 }} />
-      </Row>
-      {mode === "demo" && tusd ? (
-        <Row label={t("connect.tusd")}>
-          <Money amount={tusd.amount} asset={DEMO_ASSET} />
-          <small>{t("connect.tusdNote")}</small>
-        </Row>
-      ) : null}
-    </Rows>
-  );
+/**
+ * A `next` worth following: a single in-app path. Anything protocol-relative
+ * ("//evil.example") or absolute is discarded in favour of the dashboard.
+ */
+function safeNext(raw: string | null): string {
+  if (!raw) return "/";
+  const value = decodeURIComponent(raw);
+  if (!value.startsWith("/") || value.startsWith("//")) return "/";
+  return value;
+}
+
+/** Auth failures arrive as a code; a person needs a sentence. */
+function authMessage(code: string) {
+  if (code === "ACCOUNT_CHANGED") return "auth.accountChanged" as const;
+  if (code === "DEMO_SWITCH") return "auth.demoSwitch" as const;
+  return "auth.generic" as const;
 }

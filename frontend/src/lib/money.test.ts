@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { formatAmount, formatFeeBps, parseFeePercent, parseMajorUnits, ratioPercent, sumAmounts } from "./money";
+import {
+  formatAmount,
+  formatAmountDisplay,
+  formatFeeBps,
+  isRounded,
+  parseFeePercent,
+  parseMajorUnits,
+  ratioPercent,
+  sumAmounts,
+} from "./money";
 import { buildEqualInstallments } from "./schedule";
 import { addMonths } from "./dates";
 import { parseCardanoValue } from "./cbor";
@@ -37,6 +46,25 @@ describe("money", () => {
     expect(schedule.installments[0]).toEqual({ amount: "2000000000", dueDate: "2027-02-01" });
     expect(sumAmounts([ "20000000000", ...schedule.installments.map((item) => item.amount) ])).toBe("100000000000");
     expect(ratioPercent("40000000000", "100000000000")).toBe(40);
+  });
+
+  it("caps displayed decimals at two without touching the exact value", () => {
+    // The bug this guards: a six-decimal asset printed "113.304,999994".
+    expect(formatAmount("113304999994", 6)).toBe("113.304,999994");
+    expect(formatAmountDisplay("113304999994", 6)).toBe("113.305");
+    expect(formatAmountDisplay("113304994000", 6)).toBe("113.304,99");
+    expect(formatAmountDisplay("75840000000", 6)).toBe("75.840");
+    expect(formatAmountDisplay("2500000", 6)).toBe("2,5");
+
+    // English swaps the separators, so a thousand never reads as a decimal.
+    expect(formatAmountDisplay("113304999994", 6, "en")).toBe("113,305");
+
+    // Rounding is half-up, in integers.
+    expect(formatAmountDisplay("1005000", 6)).toBe("1,01");
+    expect(formatAmountDisplay("1004999", 6)).toBe("1");
+
+    expect(isRounded("113304999994", 6)).toBe(true);
+    expect(isRounded("75840000000", 6)).toBe(false);
   });
 
   it("parses fee percent into basis points", () => {

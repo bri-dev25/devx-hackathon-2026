@@ -1,83 +1,116 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
 
 import type { Offer } from "../../../sdk/types";
 
 import { useApp } from "../app/AppContext";
+import { useWorkspace } from "../app/WorkspaceContext";
+import { Icon } from "../components/icons";
+import { Badge, Empty, ErrorNote, Loading, Money, Page } from "../components/ui";
+import { Line, Lines, OriginalListing, SectionHead } from "../components/workspace";
 import { useI18n } from "../i18n/LanguageProvider";
 import { formatTimestamp } from "../lib/dates";
-import { propertyProfile } from "../lib/properties";
+import { partyName } from "../lib/people";
+import { propertyView } from "../lib/property";
 import { offerStatus } from "../lib/status";
-import { AddressValue, Badge, Card, Empty, ErrorNote, Loading, Money, Page } from "../components/ui";
 
+/**
+ * Ofertas (issued) and Invitaciones (received), as two lists on one screen.
+ *
+ * Both exist because an offer is a private agreement between two addresses,
+ * and the same account may be on either side of one. Nothing is listed here
+ * that was not addressed to or issued by this account — there is no catalogue
+ * of offers to browse.
+ */
 export function OffersScreen() {
-  const { sdk, session } = useApp();
+  const { session } = useApp();
+  const { offers, loading, error } = useWorkspace();
   const { t } = useI18n();
-  const [offers, setOffers] = useState<Offer[] | null>(null);
-  const [error, setError] = useState<unknown>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    sdk.getOffers().then(
-      (next) => {
-        if (!cancelled) setOffers(next);
-      },
-      (caught) => {
-        if (!cancelled) setError(caught);
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [sdk, session?.userId]);
+  const me = session?.address ?? "";
+  const issued = useMemo(() => offers.filter((offer) => offer.developerAddress === me), [me, offers]);
+  const received = useMemo(() => offers.filter((offer) => offer.buyerAddress === me), [me, offers]);
+
+  if (loading) return <Loading label={t("loading.offers")} />;
 
   return (
     <Page
-      title={t("offers.title")}
+      title={issued.length > 0 || received.length === 0 ? t("offers.title") : t("offers.titleBuyer")}
       lede={t("offers.lede")}
       actions={
-        <Link className="button primary" to="/offers/new">
+        <Link className="button primary" to="/offers/new" data-testid="new-offer">
+          <Icon name="document" size={17} />
           {t("offers.new")}
         </Link>
       }
     >
       <ErrorNote error={error} />
-      {offers === null && !error ? <Loading /> : null}
-      {offers && offers.length === 0 ? (
-        <Empty title={t("offers.emptyTitle")} body={t("offers.emptyBody")} />
+
+      {offers.length === 0 ? <Empty title={t("offers.emptyTitle")} body={t("offers.emptyBody")} /> : null}
+
+      {received.length > 0 ? (
+        <section className="stack">
+          <SectionHead title={t("offers.received")} />
+          <div className="card">
+            <Lines>
+              {received.map((offer) => (
+                <OfferLine key={offer.id} offer={offer} counterparty="developer" />
+              ))}
+            </Lines>
+            <p className="legal-note">{t("offers.receivedNote")}</p>
+          </div>
+        </section>
       ) : null}
-      <div className="stack">
-        {offers?.map((offer) => {
-          const status = offerStatus(offer.status);
-          const profile = propertyProfile(offer.propertyReference);
-          return (
-            <Card key={offer.id}>
-              <div className="property-photo offer-photo">
-                <img src={profile.photo} alt={profile.name} />
-              </div>
-              <div className="split">
-                <div>
-                  <h2>{offer.propertyReference}</h2>
-                  <p className="muted">{formatTimestamp(offer.createdAt)}</p>
-                </div>
-                <Badge label={t(status.key)} tone={status.tone} />
-              </div>
-              <p>
-                <Money amount={offer.totalPrice} asset={offer.asset} />
-                <span className="muted"> · {t("offers.down")} </span>
-                <Money amount={offer.downPayment} asset={offer.asset} />
-              </p>
-              <p className="muted">
-                {offer.developerAddress === session?.address ? t("offers.issued") : t("offers.designated")} ·{" "}
-                <AddressValue value={offer.developerAddress === session?.address ? offer.buyerAddress : offer.developerAddress} />
-              </p>
-              <Link className="button" to={`/offers/${offer.id}`}>
-                {t("offers.open")}
-              </Link>
-            </Card>
-          );
-        })}
-      </div>
+
+      {issued.length > 0 ? (
+        <section className="stack">
+          <SectionHead title={t("offers.issued")} />
+          <div className="card">
+            <Lines>
+              {issued.map((offer) => (
+                <OfferLine key={offer.id} offer={offer} counterparty="buyer" />
+              ))}
+            </Lines>
+            <p className="legal-note">{t("offers.issuedNote")}</p>
+          </div>
+        </section>
+      ) : null}
     </Page>
+  );
+}
+
+function OfferLine({ offer, counterparty }: { offer: Offer; counterparty: "buyer" | "developer" }) {
+  const { t, locale } = useI18n();
+  const status = offerStatus(offer.status);
+  const property = propertyView(offer.propertyReference);
+  const other = counterparty === "buyer" ? offer.buyerAddress : offer.developerAddress;
+
+  return (
+    <Line
+      icon="document"
+      title={property.name}
+      body={
+        <>
+          {t(counterparty === "buyer" ? "offers.designatedTo" : "offers.issuedBy", {
+            who: partyName(other).text,
+          })}{" "}
+          · {formatTimestamp(offer.createdAt, locale)}
+          {property.originalUrl ? (
+            <>
+              {" · "}
+              <OriginalListing url={property.originalUrl} />
+            </>
+          ) : null}
+        </>
+      }
+    >
+      <span className="line-amount">
+        <Money amount={offer.totalPrice} asset={offer.asset} />
+      </span>
+      <Badge label={t(status.key)} tone={status.tone} />
+      <Link className="button" to={`/offers/${offer.id}`}>
+        {t("offers.open")}
+      </Link>
+    </Line>
   );
 }

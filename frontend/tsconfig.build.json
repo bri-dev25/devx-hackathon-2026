@@ -1,0 +1,10 @@
+{
+  // Type-check for the production build: the application only.
+  //
+  // The test files read the stylesheet off disk, so they pull in node:fs,
+  // node:path and `process`. Those belong to the test run, not to the bundle,
+  // and type-checking them here made `npm run build` fail on any checkout
+  // without @types/node installed. `npm run typecheck` still covers everything.
+  "extends": "./tsconfig.json",
+  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx"]
+}

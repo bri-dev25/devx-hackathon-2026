@@ -4,6 +4,12 @@ export const DEMO_ASSET: Asset = { id: "demo-tusd", symbol: "tUSD", decimals: 6 
 
 export type ActorId = "mock_developer" | "mock_buyer_a" | "mock_buyer_b";
 
+/**
+ * The three people the demo is played with. They are deliberately named, not
+ * numbered: "mock_buyer_a" on screen reads like a defect, and a visitor has no
+ * way to tell A from B. The names are fictional and the amber strip above every
+ * screen says so.
+ */
 export type DemoActor = {
   id: ActorId;
   address: Address;
@@ -23,24 +29,24 @@ export const DEMO_ACTORS: Record<ActorId, DemoActor> = {
     address: "mock_developer",
     addressHex: `70${developerHash}`,
     paymentKeyHash: developerHash,
-    label: "Desarrolladora",
-    hint: "Emite la oferta de ejemplo y aprueba cesiones",
+    label: "Vista Norte",
+    hint: "Desarrolladora de ejemplo. Emite la oferta y aprueba las cesiones.",
   },
   mock_buyer_a: {
     id: "mock_buyer_a",
     address: "mock_buyer_a",
     addressHex: `70${buyerAHash}`,
     paymentKeyHash: buyerAHash,
-    label: "Comprador A",
-    hint: "Titular de Rojas 1798 y Besares 2300, y comprador de las ofertas abiertas",
+    label: "María González",
+    hint: "Titular de Rojas 1798 y Besares 2300. Paga cuotas y puede ceder su boleto.",
   },
   mock_buyer_b: {
     id: "mock_buyer_b",
     address: "mock_buyer_b",
     addressHex: `70${buyerBHash}`,
     paymentKeyHash: buyerBHash,
-    label: "Comprador B",
-    hint: "Cesionario de la posición de ejemplo",
+    label: "Luciano Méndez",
+    hint: "Nuevo comprador. Recibe la propuesta de cesión y acepta las condiciones.",
   },
 };
 

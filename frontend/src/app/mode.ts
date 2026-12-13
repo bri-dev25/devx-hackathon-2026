@@ -2,7 +2,14 @@ import { MODE_STORAGE_KEY } from "../demo/actors";
 
 export type AppMode = "demo" | "live";
 
-/** Live Preprod is the default. Demo is explicit via `?mode=demo` and stays for the tab. */
+/**
+ * Which environment the tab runs in.
+ *
+ * Cardano Preprod is the default: the app opens asking to connect a wallet, so
+ * the first address and role on screen are the visitor's own and never a
+ * stand-in. Sample data stays one control away, and `?mode=demo` selects it
+ * directly and sticks for the tab.
+ */
 export function resolveMode(): AppMode {
   const query = new URLSearchParams(window.location.search).get("mode");
   if (query === "demo" || query === "live") {

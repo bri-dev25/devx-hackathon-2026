@@ -11,6 +11,10 @@ Cedo mi pozo is a tool for developers and fiduciaries of off-plan apartment buil
 - Brigitte Aponte — UI (`frontend/`)
 - Luis Utrera — Aiken validators (`on-chain/`) and MeshJS transaction builders (`off-chain/`)
 
+> **Conectar el frontend al SDK real:** un solo punto, `createLiveProtocolSDK()`
+> en `frontend/src/app/services.ts`. Qué hay listo, cómo probarlo y las tres
+> decisiones pendientes: [`docs/HANDOFF-FRONTEND.md`](docs/HANDOFF-FRONTEND.md).
+
 ## How to run
 
 ```bash
