@@ -26,6 +26,37 @@ const built = JSON.parse(readFileSync(txPath, "utf8"));
 const provider = new KoiosProvider("preprod");
 const PORT = 4455;
 
+/**
+ * What the wallet handed back, as plain hex.
+ *
+ * CIP-30 says a witness set in hex, and that is what Lace returns. Other
+ * wallets wrap it, prefix it, or pad it, and a wrapped value reaches the
+ * assembler as "not CBOR" with nothing to go on — so it is unwrapped here.
+ */
+function asWitnessHex(value) {
+  let raw = value;
+  if (raw && typeof raw === "object") {
+    raw = raw.cborHex ?? raw.cbor ?? raw.witness ?? raw.witnessSet ?? raw.hex ?? JSON.stringify(raw);
+  }
+  let hex = String(raw ?? "").trim().replace(/^0x/i, "").replace(/s+/g, "");
+  if (!/^[0-9a-fA-F]*$/.test(hex) || hex.length === 0) {
+    // Possibly base64, which some wallets return for signData payloads.
+    try {
+      const guess = Buffer.from(String(raw), "base64").toString("hex");
+      if (guess.length > 0) hex = guess;
+    } catch {
+      /* leave it; the error below says what arrived */
+    }
+  }
+  if (!/^[0-9a-fA-F]+$/.test(hex) || hex.length % 2 !== 0) {
+    throw new Error(
+      "La billetera devolvió algo que no es CBOR en hexadecimal: " +
+        JSON.stringify(String(raw).slice(0, 120)),
+    );
+  }
+  return hex;
+}
+
 const page = `<!doctype html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -121,8 +152,16 @@ createServer(async (req, res) => {
     req.on("data", (c) => (body += c));
     req.on("end", async () => {
       try {
-        const { witness } = JSON.parse(body);
-        const signed = await addWitnesses(built.txHex, [witness]);
+        const parsed = JSON.parse(body);
+        const witness = asWitnessHex(parsed.witness);
+        console.log(
+          "  witness:", typeof parsed.witness,
+          "| largo:", witness.length,
+          "| par:", witness.length % 2 === 0,
+          "| hex:", /^[0-9a-fA-F]*$/.test(witness),
+          "| inicio:", witness.slice(0, 40),
+        );
+        const signed = await addWitnesses(built.txHex, witness);
         const txHash = await provider.submitTx(signed);
         console.log("\n  ✓ enviada:", txHash);
         console.log("    https://preprod.cardanoscan.io/transaction/" + txHash + "\n");
