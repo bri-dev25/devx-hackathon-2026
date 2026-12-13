@@ -49,7 +49,7 @@ describe("demo screens", () => {
 
   it("translates the whole landing with its switcher", async () => {
     await boot("/");
-    const en = Array.from(document.querySelectorAll<HTMLButtonElement>(".andiamo .lang button")).find(
+    const en = Array.from(document.querySelectorAll<HTMLButtonElement>(".andiamo .a-lang button")).find(
       (b) => b.textContent === "EN",
     );
     fireEvent.click(en!);

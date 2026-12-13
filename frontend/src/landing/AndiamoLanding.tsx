@@ -27,6 +27,7 @@ export function AndiamoLanding() {
   const [who, setWho] = useState<"seller" | "dev">("seller");
   const [stuck, setStuck] = useState(false);
   const touched = useRef(false);
+  const timerRef = useRef<number | null>(null);
   const sceneRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const visRef = useRef<HTMLDivElement | null>(null);
@@ -54,14 +55,13 @@ export function AndiamoLanding() {
     const node = visRef.current;
     if (!node || typeof IntersectionObserver === "undefined") return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let timer: number | null = null;
     const start = () => {
-      if (timer !== null || touched.current) return;
-      timer = window.setInterval(() => setStep((current) => (current + 1) % 3), 5500);
+      if (timerRef.current !== null || touched.current) return;
+      timerRef.current = window.setInterval(() => setStep((current) => (current + 1) % 3), 5500);
     };
     const stop = () => {
-      if (timer !== null) window.clearInterval(timer);
-      timer = null;
+      if (timerRef.current !== null) window.clearInterval(timerRef.current);
+      timerRef.current = null;
     };
     const observer = new IntersectionObserver(
       (entries) => entries.forEach((entry) => entry.isIntersecting && start()),
@@ -101,8 +101,15 @@ export function AndiamoLanding() {
     window.matchMedia("(hover:hover) and (pointer:fine)").matches &&
     !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // Taking a step by hand ends the rotation for good, as the design does.
+  // Marking it "touched" only stops it from starting again; the interval
+  // already running has to be cleared too.
   const takeOver = (next: number) => {
     touched.current = true;
+    if (timerRef.current !== null) {
+      window.clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
     setStep(next);
   };
 
@@ -121,22 +128,22 @@ export function AndiamoLanding() {
             <a href="#preguntas">{t("nav4")}</a>
           </div>
           <div className="nav-r">
-            <div className="lang" role="group" aria-label="Idioma">
-              <button type="button" className={lang === "es" ? "on" : ""} onClick={() => setLocale("es")}>
+            <div className="a-lang" role="group" aria-label="Idioma">
+              <button type="button" className={lang === "es" ? "a-on" : ""} onClick={() => setLocale("es")}>
                 ES
               </button>
-              <button type="button" className={lang === "en" ? "on" : ""} onClick={() => setLocale("en")}>
+              <button type="button" className={lang === "en" ? "a-on" : ""} onClick={() => setLocale("en")}>
                 EN
               </button>
             </div>
-            <a className="btn btn-primary" href="/app">
+            <a className="a-btn btn-primary" href="/app">
               <span>{t("enter")}</span>
             </a>
           </div>
         </div>
       </nav>
 
-      <header className="hero" id="top">
+      <header className="a-hero" id="top">
         <div className="wrap hero-grid">
           <div>
             <span className="pill reveal">
@@ -146,11 +153,11 @@ export function AndiamoLanding() {
             <h1 className="reveal" dangerouslySetInnerHTML={html("h1")} />
             <p className="lead reveal">{t("lead")}</p>
             <div className="cta-row reveal">
-              <a className="btn btn-primary" href="/app">
+              <a className="a-btn btn-primary" href="/app">
                 <span>{t("enter")}</span>
                 <span className="arr">→</span>
               </a>
-              <a className="btn btn-ghost" href="#como">
+              <a className="a-btn btn-ghost" href="#como">
                 {t("how")}
               </a>
             </div>
@@ -177,22 +184,22 @@ export function AndiamoLanding() {
             <div className="stage idle" ref={stageRef}>
               <div className="glass g-back" />
               <div className="glass g-mid" />
-              <div className="glass card" id="hcard" data-view={view}>
-                <div className="tabs" role="tablist">
-                  <button type="button" className={view === "cuota" ? "on" : ""} onClick={() => setView("cuota")}>
+              <div className="glass a-card" id="hcard" data-view={view}>
+                <div className="a-tabs" role="tablist">
+                  <button type="button" className={view === "cuota" ? "a-on" : ""} onClick={() => setView("cuota")}>
                     {t("tab1")}
                   </button>
-                  <button type="button" className={view === "cesion" ? "on" : ""} onClick={() => setView("cesion")}>
+                  <button type="button" className={view === "cesion" ? "a-on" : ""} onClick={() => setView("cesion")}>
                     {t("tab2")}
                   </button>
                 </div>
                 <div className="view v-cuota">
                   <div className="addr">Rojas 1798 · Villa Crespo</div>
-                  <div className="sub">{t("unitline")}</div>
+                  <div className="a-sub">{t("unitline")}</div>
                   <div className="big">
                     <small>USD</small>3.070
                   </div>
-                  <div className="sub">{t("paidq")}</div>
+                  <div className="a-sub">{t("paidq")}</div>
                   <div className="ok">
                     <i>✓</i>
                     <span>{t("receipt")}</span>
@@ -209,10 +216,10 @@ export function AndiamoLanding() {
                 </div>
                 <div className="view v-cesion">
                   <div className="addr">{t("cesTitle")}</div>
-                  <div className="sub">Rojas 1798 · 4B</div>
-                  <div className="rows">
+                  <div className="a-sub">Rojas 1798 · 4B</div>
+                  <div className="a-rows">
                     {(["r1", "r2", "r3"] as const).map((key) => (
-                      <div className="row" key={key}>
+                      <div className="a-row" key={key}>
                         <i>✓</i>
                         <span>{t(key)}</span>
                       </div>
@@ -221,11 +228,11 @@ export function AndiamoLanding() {
                   <div className="same" dangerouslySetInnerHTML={html("same")} />
                 </div>
               </div>
-              <div className="chip c1">
+              <div className="a-chip c1">
                 <i>✓</i>
                 <span>{t("chip1")}</span>
               </div>
-              <div className="chip c2">
+              <div className="a-chip c2">
                 <i>✓</i>
                 <span>{t("chip2")}</span>
               </div>
@@ -249,13 +256,13 @@ export function AndiamoLanding() {
             <span className="eyebrow">{t("e1")}</span>
             <h2 dangerouslySetInnerHTML={html("h2a")} />
           </div>
-          <div className="split reveal">
+          <div className="a-split reveal">
             <div className="before">
               <span className="tag">{t("today")}</span>
               <h3>{t("bTitle")}</h3>
               <div className="bubbles">
                 <div className="bub l">{t("b1")}</div>
-                <div className="bub r">{t("b2")}</div>
+                <div className="bub a-r">{t("b2")}</div>
                 <div className="bub l">{t("b3")}</div>
               </div>
               <ul className="pain">
@@ -269,7 +276,7 @@ export function AndiamoLanding() {
                 <span>{BRAND}</span>
               </span>
               <h3>{t("aTitle")}</h3>
-              <p className="t">{t("aText")}</p>
+              <p className="a-t">{t("aText")}</p>
               <div className="tl">
                 {(["t1", "t2", "t3"] as const).map((key) => (
                   <div className="tl-i" key={key}>
@@ -284,7 +291,7 @@ export function AndiamoLanding() {
         </div>
       </section>
 
-      <section className="pad steps" id="como">
+      <section className="pad a-steps" id="como">
         <div className="wrap">
           <div className="reveal">
             <span className="eyebrow">{t("e2")}</span>
@@ -296,12 +303,12 @@ export function AndiamoLanding() {
                 <button
                   type="button"
                   key={title}
-                  className={step === index ? "sb on" : "sb"}
+                  className={step === index ? "sb a-on" : "sb"}
                   onClick={() => takeOver(index)}
                 >
                   <span className="n">{index + 1}</span>
                   <span className="tt">{t(title)}</span>
-                  <span className="dd">{t(detail)}</span>
+                  <span className="a-dd">{t(detail)}</span>
                 </button>
               ))}
             </div>
@@ -323,7 +330,7 @@ export function AndiamoLanding() {
               }}
             >
               <div className="pile" ref={pileRef}>
-                <div className={step === 0 ? "pane on" : "pane"}>
+                <div className={step === 0 ? "pane a-on" : "pane"}>
                   <div className="ph">
                     <b>1</b>
                     <span>{t("s1t")}</span>
@@ -350,7 +357,7 @@ export function AndiamoLanding() {
                     <p style={{ marginTop: 12 }}>{t("pv1")}</p>
                   </div>
                 </div>
-                <div className={step === 1 ? "pane on" : "pane"}>
+                <div className={step === 1 ? "pane a-on" : "pane"}>
                   <div className="ph">
                     <b>2</b>
                     <span>{t("s2t")}</span>
@@ -384,13 +391,13 @@ export function AndiamoLanding() {
                     </div>
                   </div>
                 </div>
-                <div className={step === 2 ? "pane on" : "pane"}>
+                <div className={step === 2 ? "pane a-on" : "pane"}>
                   <div className="ph">
                     <b>3</b>
                     <span>{t("s3t")}</span>
                   </div>
                   <div className="pb">
-                    <div className="swap">
+                    <div className="a-swap">
                       <div>{t("sw1")}</div>
                       <span>⇄</span>
                       <div>{t("sw2")}</div>
@@ -414,17 +421,17 @@ export function AndiamoLanding() {
             <p>{t("unitsP")}</p>
           </div>
           <div className="ugrid">
-            <article className="unit reveal">
+            <article className="a-unit reveal">
               <div className="photo a">
                 <em>{t("avail")}</em>
               </div>
               <div className="ub">
                 <div className="nm">Rojas 1798</div>
-                <div className="bar">Villa Crespo · Buenos Aires</div>
+                <div className="a-bar">Villa Crespo · Buenos Aires</div>
                 <div className="price">
                   <small>USD</small>131.000
                 </div>
-                <div className="facts">
+                <div className="a-facts">
                   <span>{t("rooms")}</span>
                   <span>48 m²</span>
                   <span>{t("rojasD")}</span>
@@ -434,17 +441,17 @@ export function AndiamoLanding() {
                 </a>
               </div>
             </article>
-            <article className="unit reveal">
+            <article className="a-unit reveal">
               <div className="photo b">
                 <em>{t("avail")}</em>
               </div>
               <div className="ub">
                 <div className="nm">Besares 2300</div>
-                <div className="bar">Núñez · Buenos Aires</div>
+                <div className="a-bar">Núñez · Buenos Aires</div>
                 <div className="price">
                   <small>USD</small>210.800
                 </div>
-                <div className="facts">
+                <div className="a-facts">
                   <span>{t("rooms")}</span>
                   <span>68 m²</span>
                   <span>{t("besD")}</span>
@@ -458,7 +465,7 @@ export function AndiamoLanding() {
         </div>
       </section>
 
-      <section className="pad faq" id="preguntas">
+      <section className="pad a-faq" id="preguntas">
         <div className="wrap faq-grid">
           <div className="reveal">
             <span className="eyebrow">{t("e4")}</span>
@@ -486,7 +493,7 @@ export function AndiamoLanding() {
         <div className="wrap">
           <h2 className="reveal" dangerouslySetInnerHTML={html("closeH")} />
           <p className="reveal">{t("closeP")}</p>
-          <a className="btn btn-light reveal" href="/app">
+          <a className="a-btn btn-light reveal" href="/app">
             <span>{t("enter")}</span>
             <span className="arr">→</span>
           </a>
