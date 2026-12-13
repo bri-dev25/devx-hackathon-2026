@@ -15,7 +15,10 @@ export default defineConfig({
   server: {
     host: "127.0.0.1",
     port: 5173,
-    proxy: { "/api/preprod/installments/prepare": "http://127.0.0.1:4318" },
+    proxy: {
+      "/api/preprod/installments/prepare": "http://127.0.0.1:4318",
+      "/api": "http://127.0.0.1:8787",
+    },
     fs: { allow: [path.resolve(root, "..")] },
   },
   build: { chunkSizeWarningLimit: 1200 },

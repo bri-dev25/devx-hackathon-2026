@@ -4,6 +4,7 @@ import type { WalletAdapter } from "../../../sdk/types";
 import { getSharedDemoStore, type DemoStore } from "../demo/store";
 import { MockProtocolSDK } from "../protocol/mockProtocolSdk";
 import { LiveProtocolSDK } from "../protocol/liveProtocolSdk";
+import { HttpProtocolSDK } from "../../../sdk/httpProtocolSdk";
 import { Cip30WalletAdapter } from "../wallet/cip30WalletAdapter";
 import { MockWalletAdapter } from "../wallet/mockWalletAdapter";
 import type { AppMode } from "./mode";
@@ -54,6 +55,9 @@ export function createServices(mode: AppMode): AppServices {
  * ─────────────────────────────────────────────────────────────────────────
  */
 export function createLiveProtocolSDK(): ProtocolSDK {
+  if (import.meta.env.DEV && import.meta.env.VITE_PROTOCOL_BACKEND === "1") {
+    return new HttpProtocolSDK("");
+  }
   const preview = import.meta.env.DEV && import.meta.env.VITE_PREPROD_PAYMENT_PREVIEW === "1"
     ? {
         positionId: "ROJAS1798-4B",

@@ -3,11 +3,16 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { parse as parseDotenv } from "dotenv";
 import {
   BlockfrostProvider,
+  CachedFetcher,
   customNetwork,
   MeshWallet,
   type NetworkInput,
   YaciProvider,
 } from "@meshsdk/core";
+
+export function clearChainReadCache(fetcher: Parameters<typeof CachedFetcher.wrap>[0]): void {
+  CachedFetcher.wrap(fetcher).clearVolatile();
+}
 
 import { GiftCardContract } from "./contract.js";
 import { chainTime, ProtocolSettings, type SettingsDeployment } from "./settings.js";
