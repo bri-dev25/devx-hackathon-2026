@@ -1,0 +1,20 @@
+{
+  "built": "2026-12-13T11:06:30.800Z",
+  "network": "preprod",
+  "operation": "Crear posición contractual (mint + lock)",
+  "signer": "Desarrolladora",
+  "signerAddress": "addr_test1qrhhzakxenqdx68qezss6sjxw8gp4hm2dp370ywaulmgjwy4qs0geaxt2fls2qlzkcttel0sfn08em07k5h0dpmluemq3e8hy5",
+  "policyId": "9e4f5a16a9b5f0e773dba7ccb2705edeb8bda5c6bab5adcd1fd3734b",
+  "scriptAddress": "addr_test1wpddu8ywxpseza8wpf08a84pvf5dupqn03skdmnqceh6t0ggn8tej",
+  "positionId": "ROJAS1798-4B",
+  "seed": "8915a47cbbffdec687ce5f59a17ce2cf618598caf461861bbe164865437be354#0",
+  "summary": {
+    "locks": "2 tADA + 1 token de posición en el script",
+    "contractValue": "131 tADA",
+    "instalment": "3 tADA",
+    "outstanding": "56 tADA",
+    "feeBps": 100
+  },
+  "txHash": "2c286a5b3a255df9af35a9de35a5b32271bf99af9e312c2b6201acea125ceada",
+  "submittedAt": "2026-12-13T11:22:45.620Z"
+}

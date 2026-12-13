@@ -281,9 +281,9 @@ so, and the validator does not accept the first as a substitute for the second.
 
 ## On-chain evidence
 
-**The validator compiles and its address derives, but nothing is deployed to Preprod yet.**
-Every row without a hash is marked `pending`, and stays that way until there is a transaction
-anyone can open.
+**The first position is live on Preprod.** Minted, locked at the script and carrying its datum
+— open the transaction and read it yourself. The operations that follow it are still marked
+`pending`, and stay that way until each one has a hash anyone can check.
 
 | Item | Value |
 |---|---|
@@ -292,17 +292,42 @@ anyone can open.
 | Compiler | Aiken v1.1.24, Plutus V3 |
 | Script hash (unapplied) | `bd9d84e0606251bff71cd11ab546e270d258f2afbbe8fde99dfc53d8` |
 | Blueprint | [`blueprint/plutus.json`](blueprint/plutus.json) — 2.193 bytes of compiled code |
-| Script address | **pending** — derives per identifying-token policy, created at the first mint |
-| Policy ID | **pending** — one-shot policy, parameterised by the seed UTxO |
+| Script address | [`addr_test1wpddu8ywxpseza8wpf08a84pvf5dupqn03skdmnqceh6t0ggn8tej`](https://preprod.cardanoscan.io/address/addr_test1wpddu8ywxpseza8wpf08a84pvf5dupqn03skdmnqceh6t0ggn8tej) |
+| Policy ID | `9e4f5a16a9b5f0e773dba7ccb2705edeb8bda5c6bab5adcd1fd3734b` |
+| Position token | `ROJAS1798-4B`, quantity 1, held at the script |
 
 | Operation | Transaction | Status |
 |---|---|---|
-| Script deployment | — | **pending** |
-| Position token mint | — | **pending** |
-| Contract creation | — | **pending** |
-| Instalment payment | — | **pending** |
-| Developer authorisation | — | **pending** |
-| Atomic transfer settlement | — | **pending** |
+| Position token mint | [`2c286a5b…125ceada`](https://preprod.cardanoscan.io/transaction/2c286a5b3a255df9af35a9de35a5b32271bf99af9e312c2b6201acea125ceada) | ✅ confirmed |
+| Contract creation (lock + datum) | [`2c286a5b…125ceada`](https://preprod.cardanoscan.io/transaction/2c286a5b3a255df9af35a9de35a5b32271bf99af9e312c2b6201acea125ceada) | ✅ confirmed |
+| Instalment payment | — | pending |
+| Developer authorisation | — | pending |
+| Atomic transfer settlement | — | pending |
+
+### The transaction that created the first contract
+
+[`2c286a5b3a255df9af35a9de35a5b32271bf99af9e312c2b6201acea125ceada`](https://preprod.cardanoscan.io/transaction/2c286a5b3a255df9af35a9de35a5b32271bf99af9e312c2b6201acea125ceada)
+
+| | |
+|---|---|
+| Block | 5.524.130 · epoch 331 · 13 Dec 2026, 11:23:06 UTC |
+| Fee | 0,207143 tADA |
+| Signed by | the developer account, in Lace |
+| Output | 2 tADA + `ROJAS1798-4B` ×1 at the position script, with an inline datum |
+
+The datum on chain, read back from the UTxO:
+
+| Field | Value |
+|---|---|
+| `position_id` | `ROJAS1798-4B` |
+| `developer` | `ef7176c6ccc0d368…` |
+| `holder` | `5d135e5c965f7415…` |
+| `total_price` / `paid` | 131.000000 / 75.000000 tADA |
+| `outstanding` | 56.000000 tADA |
+| `installments` | 12 of 30, at 3.000000 tADA |
+| `transfer_fee_bps` | 100 (1%) |
+
+That contract is now a UTxO. The only way to move it is to satisfy the validator.
 
 What **is** verified against Preprod today:
 
@@ -329,8 +354,8 @@ Receipts in the example are labelled illustrative in the interface, and the expl
 | `just test` passes | Aiken + off-chain + frontend | 28 + 20 + 64 | ✅ |
 | Validator tests of our own | 21 on `position.ak`, 17 adversarial | `on-chain/validators/position.ak` | ✅ |
 | Devnet E2E test | Ships with the scaffold | Skips — `yaci-devkit` not installed locally | ⚠️ skipped |
-| Validators deployed to Preprod | Compiled, not yet submitted | *On-chain evidence* | ❌ pending |
-| Script addresses and policy IDs in README | Hash published; address and policy derive at first mint | *On-chain evidence* | ⚠️ partial |
+| Validators deployed to Preprod | Position minted and locked at the script | [`2c286a5b…`](https://preprod.cardanoscan.io/transaction/2c286a5b3a255df9af35a9de35a5b32271bf99af9e312c2b6201acea125ceada) | ✅ |
+| Script addresses and policy IDs in README | Both published | *On-chain evidence* | ✅ |
 | Frontend against Preprod, one documented command | `just frontend` | *Run it* | ✅ |
 | `.env.example`, no secrets, provider key configurable | `DEMETER_API_KEY`, `BLOCKFROST_URL` | [`.env.example`](.env.example) | ✅ |
 | README with members and description | This file | — | ✅ |
@@ -429,8 +454,9 @@ The frontend suite covers permissions (a buyer sees no issued positions; no sess
 
 ### Known limits
 
-- **No Preprod transactions yet.** A passing unit test is not a confirmed transaction, and this
-  README does not present one as the other.
+- **One Preprod transaction so far** — the contract exists on chain; paying an instalment and
+  settling a transfer are built and tested, but not yet submitted. A passing unit test is not a
+  confirmed transaction, and this README does not present one as the other.
 - **The devnet E2E test skips** without `yaci-devkit` installed.
 - `createLiveProtocolSDK()` still returns an unavailable service: live mode connects a wallet and
   reads the network, but the protocol calls behind it are not yet wired to the builders.
@@ -445,8 +471,8 @@ The frontend suite covers permissions (a buyer sees no issued positions; no sess
 atomic transfer · typed SDK contract · landing and operating app · CIP-30 with challenge signing
 and partial signing · sample service running all eight flows · ES / EN / PT.
 
-**In progress** — first mint and lock on Preprod · live SDK wired to the builders · the
-transactions that fill the evidence table.
+**In progress** — live SDK wired to the builders, so the app reads and moves the on-chain
+position · the instalment and settlement transactions that complete the evidence table.
 
 **Planned** — developer onboarding and subscription billing · fiat on-ramp through the
 developer's existing collection process · a regulated dollar stablecoin as the settlement asset ·
