@@ -91,25 +91,25 @@ export function browserStorage(): KeyValueStorage {
 }
 
 const ACTIVE_DOCUMENT = [
-  "Cedo mi pozo — documento de demostración",
+  "Andiamo — documento de demostración",
   "Referencia: Rojas 1798 · Villa Crespo",
   "Archivo ficticio. No es un instrumento jurídico ni acredita la propiedad del inmueble.",
 ].join("\n");
 
 const BESARE_DOCUMENT = [
-  "Cedo mi pozo — documento de demostración",
+  "Andiamo — documento de demostración",
   "Referencia: Besares 2300 · Núñez",
   "Archivo ficticio. No es un instrumento jurídico ni acredita la propiedad del inmueble.",
 ].join("\n");
 
 const OPEN_DOCUMENT = [
-  "Cedo mi pozo — documento de demostración",
+  "Andiamo — documento de demostración",
   "Referencia: Dr. Pedro Ignacio Rivera 2900 · Belgrano",
   "Oferta lista para activar. Archivo ficticio.",
 ].join("\n");
 
 const CABALLITO_DOCUMENT = [
-  "Cedo mi pozo — documento de demostración",
+  "Andiamo — documento de demostración",
   "Referencia: Fragata Sarmiento 62 · Caballito",
   "Oferta lista para activar. Archivo ficticio.",
 ].join("\n");

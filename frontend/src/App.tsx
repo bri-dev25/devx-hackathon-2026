@@ -26,8 +26,12 @@ export function App() {
       <WorkspaceProvider>
         <Routes>
           {/* The operating app. It carries its own chrome, so it sits outside
-              the workspace shell rather than inside it. */}
+              the workspace shell rather than inside it.
+
+              `/app` is its address; `/` still serves it until the Andiamo
+              landing takes that route, so no link in circulation breaks. */}
           <Route index element={<LuxuryApp />} />
+          <Route path="/app" element={<LuxuryApp />} />
           <Route element={<Shell />}>
             {/* The earlier workspace, still reachable: it covers issuing and
                 activating an offer, which the operating app does not. */}

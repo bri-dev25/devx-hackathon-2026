@@ -140,3 +140,23 @@ describe("the operating app's sheet", () => {
     expect(css()).not.toMatch(/\bprogress\b/);
   });
 });
+
+describe("product name", () => {
+  it("is Andiamo everywhere a person reads it", () => {
+    for (const messages of [MESSAGES.es, MESSAGES.en, MESSAGES.pt]) {
+      expect(messages["brand"]).toBe("Andiamo");
+    }
+    const html = readFileSync(path.join(process.cwd(), "index.html"), "utf8");
+    expect(html).toContain("<title>Andiamo</title>");
+    expect(html).toContain('content="Andiamo —');
+    expect(html).not.toMatch(/Cedo mi/i);
+  });
+
+  it("leaves the technical identifiers alone", () => {
+    // Renaming these would sign people out and reset the sample data, and
+    // they are never shown. The brand lives in the copy, not in the keys.
+    const actors = readFileSync(path.join(process.cwd(), "src/demo/actors.ts"), "utf8");
+    expect(actors).toContain("cedo-mi-pozo.demo.v1");
+    expect(actors).toContain("cedo.auth.addressHex");
+  });
+});

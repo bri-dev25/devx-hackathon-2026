@@ -34,6 +34,17 @@ describe("demo screens", () => {
     expect(document.body.textContent).not.toMatch(/1111111111|mock_/);
   }, 20000);
 
+  it("serves the operating app at /app as well as at the root", async () => {
+    await boot("/app?mode=demo");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Tu posición contractual");
+  }, 20000);
+
+  it("calls the product Andiamo", async () => {
+    await boot("/?mode=demo");
+    expect(screen.getAllByText("Andiamo").length).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toMatch(/Cedo mi/i);
+  }, 20000);
+
   it("opens the operating app, not a marketing page", async () => {
     await boot("/?mode=demo");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Tu posición contractual");

@@ -508,7 +508,7 @@ function Shell({
       <header className="bar">
         <div className="brand">
           <BrandMark />
-          <span>Cedo mi Pozo</span>
+          <span>Andiamo</span>
         </div>
         <div className="right">
           <span className="net">
