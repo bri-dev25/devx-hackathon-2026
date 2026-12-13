@@ -35,6 +35,12 @@ export function payerSnapshotFromWalletContext(
   if (utxos.length === 0) throw new Error("Payer wallet has no UTxOs");
   const collateral = decodeUtxos(context.collateral, "collateral UTxO");
   if (collateral.length === 0) {
+    const fallback = utxos.filter(({ output }) => output.amount.length === 1 &&
+      output.amount[0].unit === "lovelace" && BigInt(output.amount[0].quantity) >= 5_000_000n)
+      .sort((left, right) => Number(BigInt(left.output.amount[0].quantity) - BigInt(right.output.amount[0].quantity)))[0];
+    if (utxos.length > 1 && fallback) collateral.push(fallback);
+  }
+  if (collateral.length === 0) {
     throw new Error("Payer wallet has no collateral");
   }
   assertOwned(utxos, changeAddress, "UTxO");
@@ -54,6 +60,7 @@ export function payerSnapshotFromWalletContext(
 export async function validatePayerSnapshotOnChain(
   payer: ExternalPayerSnapshot,
   preprodFetcher: IFetcher,
+  refreshSpentOutputs = false,
 ): Promise<ExternalPayerSnapshot> {
   const found = await preprodFetcher.fetchAddressUTxOs(payer.changeAddress);
   for (const expected of [...payer.utxos, ...payer.collateral]) {
@@ -63,12 +70,23 @@ export async function validatePayerSnapshotOnChain(
         input.outputIndex === expected.input.outputIndex,
     );
     if (!actual) {
+      if (refreshSpentOutputs) continue;
       throw new Error(
         `Wallet UTxO ${expected.input.txHash}#${expected.input.outputIndex} is absent from the current network snapshot`,
       );
     }
     const difference = outputDifference(actual, expected);
     if (difference) throw new Error(`Wallet UTxO differs from the current network snapshot: ${difference}`);
+  }
+  if (refreshSpentOutputs) {
+    const utxos = found.filter(({ output }) => output.address === payer.changeAddress);
+    const eligible = utxos.filter(({ output }) => output.amount.length === 1 &&
+      output.amount[0].unit === "lovelace" && BigInt(output.amount[0].quantity) >= 5_000_000n);
+    const selected = eligible.find(({ input }) => payer.collateral.some((entry) =>
+      entry.input.txHash === input.txHash && entry.input.outputIndex === input.outputIndex)) ??
+      eligible.sort((left, right) => Number(BigInt(left.output.amount[0].quantity) - BigInt(right.output.amount[0].quantity)))[0];
+    if (utxos.length < 2 || !selected) throw new Error("Payer wallet has no collateral");
+    return { ...payer, utxos, collateral: [selected] };
   }
   return payer;
 }
