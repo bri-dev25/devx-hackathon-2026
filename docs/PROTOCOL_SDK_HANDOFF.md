@@ -1,0 +1,95 @@
+# Continuación del Protocol SDK
+
+Última actualización: 12 de diciembre de 2026, hora de Buenos Aires.
+
+## Objetivo y límites
+
+Completar y verificar el flujo no custodial de Cedo mi pozo sobre el contrato
+v2.1 de `sdk/types.ts` y `sdk/protocol.ts`. El flujo objetivo es activación con
+dos firmas, pago de cuota, cesión con tres firmas y pago por el nuevo titular.
+El frontend y el adaptador CIP-30 pertenecen a Bri. Coordinar cualquier cambio
+en esas superficies. Consultar `AGENTS.md`, `START_HERE.md`,
+`docs/frontend-integration-contract.md` y `spec/position.md`.
+
+Trabajar en `codex/backend-vertical-slice`. Usar únicamente el perfil personal
+de GitHub del usuario si se necesita acceso remoto. Los commits locales están
+autorizados. El usuario no autorizó push, despliegue en Preprod ni uso de
+fondos reales. No imprimir ni copiar credenciales de `.env`, archivos de
+wallet ni historial local. El lockfile off-chain tenía un diff de entradas
+opcionales generado durante la instalación y se dejó fuera de los commits.
+El directorio local `.history/` apareció después de que el usuario editó la
+configuración. Mantenerlo fuera de los commits.
+
+## Código disponible
+
+| Commit local | Alcance |
+| --- | --- |
+| `a307581` | Validadores Aiken, builders MeshJS y Settings de ContractsLibrary. |
+| `0083a5c` | Backend TypeScript y repositorio JSON atómico de un solo proceso. |
+| `d0f66b3`, `e75c793` | Autenticación CIP-30, documentos privados, ofertas y compromisos SHA-256. |
+| `7a7bb60` | Snapshots de pagador, sesiones de cuerpo inmutable y combinación de witnesses con MeshJS. |
+| `3f47646`, `72639a5` | Activación, cuotas, cesiones, reconciliación, API, cliente HTTP, escenario Yaci y validación estricta de clave de pago. |
+
+ContractsLibrary ya participa mediante el UTxO autenticado de Settings.
+Transacciones y witnesses usan MeshJS. El cliente navegador
+`sdk/httpProtocolSdk.ts` implementa el contrato. La inyección del cliente real
+en el frontend queda pendiente de coordinación con Bri.
+
+## Evidencia y pendientes
+
+- Con el toolchain local de Node 22 compilaron backend y off-chain.
+  El cliente HTTP pasó `tsc --noEmit` en modo Bundler con las libs de navegador.
+  Pasaron 43 pruebas del backend y 15 off-chain. Las pruebas con cadena real
+  quedaron omitidas en esa corrida.
+- El escenario `backend/src/http/protocol.integration.test.ts` levanta la API
+  real, genera tres wallets descartables, usa Settings y el faucet de Yaci,
+  prueba un acceso denegado al documento, prepara y firma la activación,
+  paga una cuota, rechaza una revisión antigua, transfiere con tres firmas
+  y paga la última cuota con el nuevo titular. Usa tADA para el escenario
+  local. Aún no hay evidencia de que haya pasado completo.
+- Yaci requiere acceso a puertos locales y a su directorio de runtime fuera
+  del workspace. El último intento con ese permiso llegó al arranque de Yano
+  y falló al escribir su PID con `ENOSPC`. Después el usuario liberó espacio.
+  La comprobación más reciente reportó 13 GiB disponibles. Medir de nuevo
+  antes de ejecutar y registrar el primer fallo real.
+- El usuario puso `DEMETER_API_KEY` en el `.env` ignorado por Git. Una consulta
+  de solo lectura al endpoint documentado de Demeter Preprod con el header
+  `project_id` devolvió **HTTP 401**, con `INDEXER_URL` vacío. La clave aún no
+  está validada. Pedir al usuario que compruebe que copió la API key del puerto
+  **Blockfrost Preprod** activo, sin pedirle que la pegue en el chat. El repo
+  todavía construye la URL antigua en backend y off-chain. Revisar el
+  constructor MeshJS 2.0.1 y usar la autenticación documentada de Demeter.
+- Para el ejercicio público todavía hacen falta un Settings de Preprod, el
+  identificador de tUSD y wallets de prueba con tADA y colateral. Ninguno de
+  esos pasos bloquea Yaci. No confundir un ID local con un despliegue de Preprod.
+
+## Orden de continuación
+
+1. Confirmar espacio, rama y estado del repo. Desde la raíz, usar el toolchain
+   local y volver a compilar los paquetes antes del E2E.
+
+   ```sh
+   export PATH="$PWD/.tooling/bin:$PWD/.tooling/node_modules/.bin:$PATH"
+   npm --prefix off-chain run build
+   npm --prefix backend run build
+   CARDANO_INIT_REQUIRE_DEVNET=1 just test-integration
+   ```
+
+2. Corregir los fallos del E2E en orden. En especial, verificar la forma del
+   CBOR que firman las wallets, que el input de colateral sea independiente
+   y que el proveedor devuelva el datum de la salida confirmada. Repetir las
+   suites pertinentes y guardar los resultados en este documento.
+3. Antes de exponer el backend fuera de localhost, completar la recuperación
+   de sesiones vencidas y de envíos inciertos. Un timeout de envío no prueba
+   un rechazo. Consultar por hash y verificar el estado de la cadena antes de
+   reabrir una operación. La reconciliación actual depende de observar la
+   salida esperada en el indexador. Faltan pruebas de reinicio y de gasto
+   externo de la posición en la suite de integración.
+4. Validar por separado la conectividad de Preprod. Coordinación con Bri,
+   publicación de commits y despliegues son decisiones separadas.
+
+Actualizar este archivo al terminar cada bloque con el SHA, la prueba que
+realmente pasó y el siguiente paso. El plan original queda en
+`docs/superpowers/plans/2026-12-12-protocol-sdk.md`. Los archivos locales en
+`.superpowers/` pueden aportar contexto, pero este documento debe bastar para
+retomar el trabajo desde el checkout.
