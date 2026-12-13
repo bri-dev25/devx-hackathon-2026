@@ -17,8 +17,8 @@ autorizados. El usuario no autorizó push, despliegue en Preprod ni uso de
 fondos reales. No imprimir ni copiar credenciales de `.env`, archivos de
 wallet ni historial local. El lockfile off-chain tenía un diff de entradas
 opcionales generado durante la instalación y se dejó fuera de los commits.
-El directorio local `.history/` apareció después de que el usuario editó la
-configuración. Mantenerlo fuera de los commits.
+El directorio local `.history/` queda ignorado para evitar publicar
+revisiones del editor que pudieran contener configuración privada.
 
 ## Código disponible
 

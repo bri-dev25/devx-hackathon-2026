@@ -21,6 +21,8 @@ devnet/yaci-cli.history
 .env
 .env.local
 .env.*.local
+# Editor-local revisions can include copies of ignored .env files.
+.history/
 off-chain/.env
 frontend/.env
 frontend/.env.local
