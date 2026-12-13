@@ -43,6 +43,21 @@ export function createServices(mode: AppMode): AppServices {
   };
 }
 
+/**
+ * ─────────────────────────────────────────────────────────────────────────
+ *  LUIS: este es el único punto a conectar.
+ *
+ *  Devolvé acá tu implementación de `ProtocolSDK` (`sdk/protocol.ts`, sin
+ *  cambios) y toda la app pasa a operar contra Preprod real. Ninguna pantalla
+ *  cambia: los permisos salen de `allowedActions` y `canSign`, no del diseño.
+ *
+ *  Si una operación todavía no está lista, rechazá con un `ProtocolError` y
+ *  su `code`: la interfaz ya muestra el mensaje y deja el resto usable.
+ *
+ *  Contexto, cómo probarlo y las tres decisiones que necesito de vos:
+ *  docs/HANDOFF-FRONTEND.md
+ * ─────────────────────────────────────────────────────────────────────────
+ */
 export function createLiveProtocolSDK(): ProtocolSDK {
   return new UnavailableProtocolSDK();
 }

@@ -124,6 +124,7 @@ Luis (ingeniero de software, nuevo en Cardano) desarrolla backend, SDK de negoci
 - `sdk/types.ts` y `sdk/protocol.ts`: interfaz estructural compartida.
 - `docs/IMPLEMENTATION_PLAN.md` y `docs/HACKATHON.md`: trabajo y criterios de entrega.
 - `docs/BRI_PROMPT.md`: instrucciones para el frontend.
+- `docs/HANDOFF-FRONTEND.md`: qué espera el frontend del SDK real, el único punto a conectar y las decisiones pendientes.
 
 ## Reglas de trabajo
 1. Inspeccionar primero el repo, el scaffold generado por cardano-init, las versiones y herramientas disponibles. No recrear el repo ni alterar su primer commit. Verificar que se utiliza ContractsLibrary de forma efectiva; no simular cumplimiento.
