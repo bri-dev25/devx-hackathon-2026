@@ -312,3 +312,9 @@
   .lux .wpill .mono { display: none; }
   .lux .gact, .lux .why, .lux .txs { margin-left: 0; }
 }
+
+/* The brand is the lockup itself: no separate mark, no repeated word. */
+.lux .brand img { height: 26px; width: auto; display: block; }
+@media (max-width: 560px) {
+  .lux .brand img { height: 22px; }
+}

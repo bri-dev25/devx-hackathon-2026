@@ -14,7 +14,7 @@ import { DEMO_ACTOR_LIST } from "../demo/actors";
 import { useI18n } from "../i18n/LanguageProvider";
 import { explorerTxUrl } from "../lib/explorer";
 import { parseMajorUnits } from "../lib/money";
-import { BrandMark, Check, Chevron, LaceMark, Lock } from "./icons";
+import { Check, Chevron, LaceMark, Lock } from "./icons";
 import { luxText, type LuxKey, type LuxLang } from "./strings";
 import { feePercent, formatWhen, lookFor, money, shortAddress, shortHash } from "./units";
 import "./luxury.css";
@@ -507,8 +507,7 @@ function Shell({
       <div className="veil" aria-hidden="true" />
       <header className="bar">
         <div className="brand">
-          <BrandMark />
-          <span>Andiamo</span>
+          <img src="/andiamo-logo.png" alt="Andiamo" width={1599} height={350} />
         </div>
         <div className="right">
           <span className="net">

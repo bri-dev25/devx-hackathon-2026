@@ -269,3 +269,10 @@ nav{position:fixed;inset:0 0 auto 0;z-index:50;transition:background .3s,box-sha
 .andiamo *{animation:none!important;transition:none!important}
 .andiamo .reveal{opacity:1;transform:none}
 }
+
+/* The logo is one lockup now, so the mark and the word scale together. */
+.andiamo .logo img { height: 34px; width: auto; display: block; }
+.andiamo footer .footmark { height: 18px; width: auto; vertical-align: -4px; margin-right: 8px; opacity: .55; }
+@media (max-width: 520px) {
+  .andiamo .logo img { height: 27px; }
+}

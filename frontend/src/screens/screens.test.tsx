@@ -80,7 +80,9 @@ describe("demo screens", () => {
 
   it("calls the product Andiamo", async () => {
     await boot("/app?mode=demo");
-    expect(screen.getAllByText("Andiamo").length).toBeGreaterThan(0);
+    // The brand is the Andiamo lockup, so it is an image with the name on it.
+    expect(screen.getAllByAltText("Andiamo").length).toBeGreaterThan(0);
+    expect(document.querySelector('img[src="/andiamo-logo.png"]')).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/Cedo mi/i);
   }, 20000);
 

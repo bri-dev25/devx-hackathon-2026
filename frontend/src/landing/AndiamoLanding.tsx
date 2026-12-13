@@ -118,8 +118,7 @@ export function AndiamoLanding() {
       <nav className={stuck ? "nav stuck" : "nav"}>
         <div className="wrap nav-in">
           <a href="#top" className="logo" aria-label="Inicio">
-            <i />
-            <span>{BRAND}</span>
+            <img src="/andiamo-logo.png" alt={BRAND} width={1599} height={350} />
           </a>
           <div className="links">
             <a href="#historia">{t("nav1")}</a>
@@ -503,7 +502,10 @@ export function AndiamoLanding() {
 
       <footer>
         <div className="wrap">
-          <span>© 2026 {BRAND}</span>
+          <span>
+            <img className="footmark" src="/andiamo-mark.png" alt="" width={256} height={256} aria-hidden="true" />
+            © 2026 {BRAND}
+          </span>
           <span>{t("foot")}</span>
         </div>
       </footer>
