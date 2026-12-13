@@ -5,9 +5,13 @@ import type {
   Hex,
   ID,
   Installment,
+  PaymentQuote,
   Position,
   PositionSummary,
+  PreparePositionTransactionInput,
+  ProtocolErrorData,
   Session,
+  TransactionSession,
 } from "../../../sdk/types";
 
 import { ProtocolError } from "../lib/errors";
@@ -21,19 +25,18 @@ import { ProtocolError } from "../lib/errors";
  * an API key and hands the inline datum back already decoded, so reading the
  * chain needs no credential and no CBOR library in the page.
  *
- * Writing is not wired yet. Paying an instalment and settling a transfer are
- * built and tested in `off-chain/src/position.ts`, but the transaction has to
- * be assembled and submitted somewhere this class cannot reach from a page,
- * so those calls fail loudly rather than pretending.
+ * An opt-in local preview uses the server to prepare an unsigned payment.
  */
 export class LiveProtocolSDK implements ProtocolSDK {
   private session: Session | null = null;
   private challenges = new Map<string, { addressHex: Hex; payloadHex: Hex }>();
+  private paymentPreview: TransactionSession | null = null;
 
   constructor(
     private readonly scriptAddress: string,
     private readonly idPolicy: string,
     private readonly koios = "https://preprod.koios.rest/api/v1",
+    private readonly preview?: { positionId: ID; recipient: string },
   ) {}
 
   // ---------------------------------------------------------------- identity
@@ -89,6 +92,7 @@ export class LiveProtocolSDK implements ProtocolSDK {
 
   async logout(): Promise<void> {
     this.session = null;
+    this.paymentPreview = null;
   }
 
   async getPaymentAssets(): Promise<Asset[]> {
@@ -156,10 +160,15 @@ export class LiveProtocolSDK implements ProtocolSDK {
       transferFeeBps: (summary as PositionSummary & { transferFeeBps?: number }).transferFeeBps ?? 0,
       installments: scheduleOf(summary),
       payments: [],
-      // Reading is live; moving a position is not wired through this class
-      // yet, so no action is offered that would then fail.
-      allowedActions: [],
+      allowedActions: this.canPreparePayment(summary) ? ["PAY_INSTALLMENT"] : [],
     } as unknown as Position;
+  }
+
+  private canPreparePayment(position: PositionSummary): boolean {
+    const next = position.nextInstallment;
+    return this.preview?.positionId === position.id &&
+      position.holderAddress === this.session?.paymentKeyHash &&
+      !!next && BigInt(next.amount) > 0n && BigInt(next.amount) <= BigInt(position.outstandingAmount);
   }
 
   private require(): Session {
@@ -182,8 +191,42 @@ export class LiveProtocolSDK implements ProtocolSDK {
   getOffer = notWired;
   cancelOffer = notWired;
   prepareActivation = notWired;
-  quoteInstallment = notWired;
-  prepareInstallmentPayment = notWired;
+  async quoteInstallment(positionId: ID): Promise<PaymentQuote> {
+    const position = await this.getPosition(positionId);
+    const next = position.nextInstallment;
+    if (!this.preview || !next || !this.canPreparePayment(position)) return notWired();
+    return {
+      positionId, revision: position.revision, installmentIndex: next.index,
+      amount: next.amount, asset: position.asset, recipientAddress: this.preview.recipient,
+      outstandingBefore: position.outstandingAmount,
+      outstandingAfter: (BigInt(position.outstandingAmount) - BigInt(next.amount)).toString(),
+    };
+  }
+
+  async prepareInstallmentPayment(positionId: ID, input: PreparePositionTransactionInput): Promise<TransactionSession> {
+    const auth = this.require();
+    if (this.preview?.positionId !== positionId) return notWired();
+    if (paymentKeyHashOf(input.walletContext.changeAddress) !== auth.paymentKeyHash) {
+      throw new ProtocolError({ code: "ACCOUNT_CHANGED", message: "La cuenta de la billetera cambió.", retryable: true });
+    }
+    const response = await fetch("/api/preprod/installments/prepare", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ positionId, input }),
+    }).catch(() => undefined);
+    const result = await response?.json().catch(() => undefined);
+    if (!response?.ok || result?.kind !== "PAY_INSTALLMENT") {
+      throw new ProtocolError(result?.code && result?.message ? result as ProtocolErrorData : {
+        code: "UNAVAILABLE", message: "No pude conectar con el preparador local de Preprod.", retryable: true,
+      });
+    }
+    if (this.session !== auth) {
+      throw new ProtocolError({ code: "ACCOUNT_CHANGED", message: "La cuenta de la billetera cambió.", retryable: true });
+    }
+    const preview: TransactionSession = { ...result, canSign: false };
+    this.paymentPreview = preview;
+    return preview;
+  }
   quoteTransfer = notWired;
   createTransferRequest = notWired;
   getTransferRequests = async () => [];
@@ -193,7 +236,15 @@ export class LiveProtocolSDK implements ProtocolSDK {
   rejectTransfer = notWired;
   cancelTransfer = notWired;
   prepareTransfer = notWired;
-  getTransactionSession = notWired;
+  async getTransactionSession(sessionId: ID): Promise<TransactionSession> {
+    const session = this.paymentPreview;
+    if (session?.id !== sessionId || session.requiredSignatures[0]?.paymentKeyHash !== this.require().paymentKeyHash) {
+      return notWired();
+    }
+    return Date.parse(session.expiresAt) > Date.now() ? session : {
+      ...session, status: "EXPIRED", unsignedTxCbor: null,
+    };
+  }
   submitWitnesses = notWired;
 }
 

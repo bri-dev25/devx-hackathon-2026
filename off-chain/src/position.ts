@@ -9,6 +9,7 @@ import {
   resolveScriptHash,
   serializePlutusScript,
   stringToHex,
+  type IEvaluator,
   type IFetcher,
   type ISubmitter,
   type UTxO,
@@ -168,11 +169,12 @@ export type PositionProvider = IFetcher & ISubmitter;
 
 export type BuilderDeps = {
   provider: PositionProvider;
+  evaluator?: IEvaluator;
   networkId?: NetworkId;
 };
 
-function newBuilder(provider: PositionProvider) {
-  return new MeshTxBuilder({ fetcher: provider, submitter: provider, verbose: false });
+function newBuilder(provider: PositionProvider, evaluator?: IEvaluator) {
+  return new MeshTxBuilder({ fetcher: provider, submitter: provider, evaluator, verbose: false });
 }
 
 /** The payment asset as Mesh writes a unit: policy + hex name, or "lovelace". */
@@ -193,6 +195,8 @@ export type PayInstallmentInput = {
   collateral: UTxO;
   /** Minimum ADA to keep alongside the token at the script. */
   scriptLovelace?: string;
+  /** Bounds a Preprod preparation to the validity of its review. */
+  preprodInvalidHereafter?: number;
 };
 
 /**
@@ -211,7 +215,10 @@ export async function buildPayInstallment(
   const unit = payUnit(input.state);
   const lovelace = input.scriptLovelace ?? "2000000";
 
-  const tx = newBuilder(deps.provider);
+  const tx = newBuilder(deps.provider, deps.evaluator);
+  if (input.preprodInvalidHereafter !== undefined) {
+    tx.setNetwork("preprod").invalidHereafter(input.preprodInvalidHereafter);
+  }
   await tx
     .spendingPlutusScriptV3()
     .txIn(
