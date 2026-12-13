@@ -47,16 +47,20 @@ export function createServices(mode: AppMode): AppServices {
  * ─────────────────────────────────────────────────────────────────────────
  *  The live protocol, on Cardano Preprod.
  *
- *  Reading is real: positions are UTxOs at the validator address and the
- *  datum is their financial state. Paying and transferring are built and
- *  tested in off-chain/src/position.ts; wiring them through here is the next
- *  step, and until then those calls fail loudly instead of pretending.
+ *  Positions are read directly from Preprod. Local development can enable
+ *  a payment preview through the server-side builder.
  *
  *  Contexto y decisiones: docs/HANDOFF-FRONTEND.md
  * ─────────────────────────────────────────────────────────────────────────
  */
 export function createLiveProtocolSDK(): ProtocolSDK {
-  return new LiveProtocolSDK(PREPROD_POSITION_SCRIPT, PREPROD_ID_POLICY);
+  const preview = import.meta.env.DEV && import.meta.env.VITE_PREPROD_PAYMENT_PREVIEW === "1"
+    ? {
+        positionId: "ROJAS1798-4B",
+        recipient: "addr_test1qrhhzakxenqdx68qezss6sjxw8gp4hm2dp370ywaulmgjwy4qs0geaxt2fls2qlzkcttel0sfn08em07k5h0dpmluemq3e8hy5",
+      }
+    : undefined;
+  return new LiveProtocolSDK(PREPROD_POSITION_SCRIPT, PREPROD_ID_POLICY, undefined, preview);
 }
 
 /** Where the first contract lives. Published in the README. */
