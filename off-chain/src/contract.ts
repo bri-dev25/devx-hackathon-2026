@@ -12,6 +12,7 @@ import {
   referenceInput,
   resolveScriptHash,
   spend,
+  validity,
   TxBuilder,
   type TxWallet,
   type PayerSnapshotInput,
@@ -183,19 +184,22 @@ export class PositionContract {
     };
   }
 
-  async activate(initial: PositionDatum): Promise<BuiltTx> {
+  async activate(initial: PositionDatum, until?: Date): Promise<BuiltTx> {
     assertValidPosition(initial);
     if (initial.paidInstallments !== 0n) {
       throw new Error("Activation requires zero paid installments");
     }
     const settingsUtxo = await this.requireSettings();
     const { utxos } = await this.builder.readPayer(this.payer);
-    const seed = utxos[0];
+    const seed = utxos.find((utxo) => !this.collateralUtxos.some(({ input }) =>
+      input.txHash === utxo.txHash && input.outputIndex === utxo.outputIndex,
+    ));
     if (!seed) throw new Error("No UTxOs found in payer wallet");
     const scripts = this.getScripts(initial, seed);
 
     return this.builder.build(
       [
+        until && validity({ until }),
         spend.pubKey({ utxo: seed, label: "seed" }),
         mint.plutus({
           script: { code: scripts.positionTokenScript, version: LANGUAGE_VERSION },
@@ -232,6 +236,7 @@ export class PositionContract {
   async payInstallment(
     positionUtxo: UTxO,
     current: PositionDatum,
+    until?: Date,
   ): Promise<{ built: BuiltTx; next: PositionDatum }> {
     assertValidPosition(current);
     if (current.paidInstallments >= current.installmentCount) {
@@ -247,6 +252,7 @@ export class PositionContract {
     const positionScript = this.positionCbor();
     const built = await this.builder.build(
       [
+        until && validity({ until }),
         spend.plutus({
           utxo: positionUtxo,
           script: { code: positionScript, version: LANGUAGE_VERSION },
@@ -281,6 +287,7 @@ export class PositionContract {
     current: PositionDatum,
     newHolder: string,
     transferPrice: bigint,
+    until?: Date,
   ): Promise<{ built: BuiltTx; next: PositionDatum; fee: bigint }> {
     assertValidPosition(current);
     if (transferPrice <= 0n) throw new Error("transferPrice must be positive");
@@ -295,6 +302,7 @@ export class PositionContract {
     const positionScript = this.positionCbor();
     const built = await this.builder.build(
       [
+        until && validity({ until }),
         spend.plutus({
           utxo: positionUtxo,
           script: { code: positionScript, version: LANGUAGE_VERSION },

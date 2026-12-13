@@ -1,0 +1,139 @@
+import { once } from "node:events";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { setTimeout } from "node:timers/promises";
+import { expect, it } from "vitest";
+import { launchSettings, settingsRefFor } from "devx-hackathon-2026-off-chain";
+import { createProvider, MeshWallet, resolveNetwork, topupOnDevnet, waitForTx } from "devx-hackathon-2026-off-chain/node";
+import { HttpProtocolSDK } from "../../../sdk/httpProtocolSdk";
+import type { TransactionSession } from "devx-hackathon-2026-sdk/types";
+import { wireProtocolServer } from "../main.js";
+
+const indexerUrl = process.env.INDEXER_URL;
+const origin = "http://localhost:5173";
+
+it.runIf(Boolean(indexerUrl))("activates, pays and transfers a position over HTTP on Yaci", async () => {
+  const providerConfig = { kind: "yaci" as const, url: indexerUrl!, adminUrl: process.env.YACI_ADMIN_URL };
+  const provider = createProvider(providerConfig);
+  const network = await resolveNetwork({ network: "preprod", provider: providerConfig }, provider);
+  async function wallet() {
+    const brewed = MeshWallet.brew();
+    const words = Array.isArray(brewed) ? brewed : String(brewed).split(" ");
+    const result = new MeshWallet({
+      key: { type: "mnemonic", words }, networkId: 0, fetcher: provider, submitter: provider,
+    });
+    await result.init();
+    const address = await result.getChangeAddress();
+    await topupOnDevnet(provider, address, "10");
+    await topupOnDevnet(provider, address, "100");
+    return { wallet: result, address };
+  }
+  const developer = await wallet();
+  const buyer = await wallet();
+  const successor = await wallet();
+  for (const actor of [developer, buyer, successor]) {
+    for (let attempt = 0; (await provider.fetchAddressUTxOs(actor.address)).length < 2; attempt++) {
+      if (attempt === 60) throw new Error("Yaci faucet outputs were not indexed");
+      await setTimeout(1_000);
+    }
+  }
+  const { deployment, built } = await launchSettings({
+    provider, wallet: developer.wallet, network, treasury: developer.address, applyDelay: 0,
+  });
+  await built.sign();
+  await built.submit();
+  await waitForTx(provider, built.txHash, settingsRefFor(deployment, 0).address);
+  const directory = await mkdtemp(join(tmpdir(), "protocol-yaci-"));
+  const server = wireProtocolServer({
+    provider, network, settings: settingsRefFor(deployment, 0), dataDir: directory,
+    frontendOrigin: origin, publicBaseUrl: "http://localhost",
+    asset: { id: "lovelace", decimals: 6, symbol: "tADA" },
+  });
+  server.listen(0, "127.0.0.1");
+  try {
+    await once(server, "listening");
+    const socket = server.address();
+    if (!socket || typeof socket === "string") throw new Error("Missing test listening address");
+    const url = `http://127.0.0.1:${socket.port}`;
+    async function connect(actor: typeof developer) {
+      let cookie = "";
+      const sdk = new HttpProtocolSDK(url, async (input, init) => {
+        const headers = new Headers(init?.headers);
+        headers.set("Origin", origin);
+        if (cookie) headers.set("Cookie", cookie);
+        const response = await fetch(input, { ...init, headers });
+        cookie = response.headers.get("set-cookie")?.split(";")[0] ?? cookie;
+        return response;
+      });
+      const addressHex = await actor.wallet.getChangeAddressHex();
+      const challenge = await sdk.requestAuthChallenge(addressHex, 0);
+      const signature = await actor.wallet.signData(challenge.payloadHex, actor.address);
+      expect(await sdk.verifyAuth({ challengeId: challenge.id, ...signature })).toMatchObject({ address: actor.address });
+      return {
+        sdk, ...actor,
+        context: async () => ({
+          networkId: 0, changeAddress: addressHex, usedAddresses: [addressHex], unusedAddresses: [],
+          utxos: await actor.wallet.getUtxosHex(), collateral: (await actor.wallet.getCollateralHex()).slice(0, 1),
+        }),
+      };
+    }
+    const issuer = await connect(developer);
+    const holder = await connect(buyer);
+    const newHolder = await connect(successor);
+    async function sign(session: TransactionSession, signers: (typeof issuer)[]) {
+      for (const actor of signers) {
+        const view = await actor.sdk.getTransactionSession(session.id);
+        expect(view.canSign).toBe(true);
+        const witnessesCbor = await actor.wallet.signTxWitnesses(
+          view.unsignedTxCbor!, view.requiredSignatures
+            .filter(({ address }) => address === actor.address).map(({ paymentKeyHash }) => paymentKeyHash),
+        );
+        await actor.sdk.submitWitnesses({ sessionId: session.id, witnessesCbor });
+      }
+      const actor = signers[0];
+      await waitForTx(provider, session.txBodyHash);
+      for (let attempt = 0; attempt < 30; attempt++) {
+        if ((await actor.sdk.getTransactionSession(session.id)).status === "CONFIRMED") return;
+        await setTimeout(1_000);
+      }
+      throw new Error("Position output was not reconciled");
+    }
+    const doc = await issuer.sdk.uploadDocument(new File(["agreement"], "agreement.txt"));
+    await expect(newHolder.sdk.getDocumentUrl(doc.id)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    const offer = await issuer.sdk.createOffer({
+      propertyReference: "Test unit", buyerAddress: holder.address, assetId: "lovelace",
+      totalPrice: "10000000", downPayment: "4000000", contractDocumentId: doc.id,
+      installments: [{ amount: "3000000", dueDate: "2027-01-01" }, { amount: "3000000", dueDate: "2027-02-01" }],
+      transferFeeBps: 500,
+    });
+    await sign(await holder.sdk.prepareActivation(offer.id, { walletContext: await holder.context() }), [holder, issuer]);
+    const initial = await holder.sdk.getPosition(offer.id);
+    await sign(await holder.sdk.prepareInstallmentPayment(initial.id, {
+      expectedRevision: initial.revision, walletContext: await holder.context(),
+    }), [holder]);
+    const paid = await holder.sdk.getPosition(initial.id);
+    expect(paid).toMatchObject({ paidInstallments: 1, outstandingAmount: "3000000" });
+    await expect(holder.sdk.prepareInstallmentPayment(initial.id, {
+      expectedRevision: initial.revision, walletContext: await holder.context(),
+    })).rejects.toMatchObject({ code: "STALE_STATE" });
+    const transfer = await holder.sdk.createTransferRequest({
+      positionId: initial.id, expectedRevision: paid.revision, newBuyerAddress: newHolder.address,
+      transferPrice: "40000000",
+    });
+    await newHolder.sdk.acceptTransfer(transfer.id);
+    await issuer.sdk.approveTransfer(transfer.id);
+    await sign(await newHolder.sdk.prepareTransfer(transfer.id, {
+      expectedRevision: paid.revision, walletContext: await newHolder.context(),
+    }), [newHolder, holder, issuer]);
+    const transferred = await newHolder.sdk.getPosition(initial.id);
+    expect(transferred).toMatchObject({ holderAddress: newHolder.address, outstandingAmount: "3000000" });
+    await sign(await newHolder.sdk.prepareInstallmentPayment(initial.id, {
+      expectedRevision: transferred.revision, walletContext: await newHolder.context(),
+    }), [newHolder]);
+    expect(await newHolder.sdk.getPosition(initial.id)).toMatchObject({ status: "PAID_OFF", outstandingAmount: "0" });
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await rm(directory, { recursive: true, force: true });
+  }
+}, 600_000);

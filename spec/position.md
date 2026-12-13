@@ -146,3 +146,8 @@ off-chain data.  The backend selects inputs, constructs one immutable body,
 verifies partial witnesses and submits it.  The UTxO reference is the position
 revision.  If another transaction consumes it, the old session is stale and its
 witnesses are never reused.
+
+The buyer supplies the activation seed from a verified spendable output
+separate from collateral. The backend records the seed, expected position
+output, and signing session together. Activation is projected after the
+indexer reports block inclusion and the matching output with its inline datum.

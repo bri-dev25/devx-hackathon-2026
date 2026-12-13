@@ -55,15 +55,8 @@ export async function validatePayerSnapshotOnChain(
   payer: ExternalPayerSnapshot,
   preprodFetcher: IFetcher,
 ): Promise<ExternalPayerSnapshot> {
-  const unique = new Map<string, UTxO>();
-  for (const utxo of [...payer.utxos, ...payer.collateral]) {
-    unique.set(`${utxo.input.txHash}#${utxo.input.outputIndex}`, utxo);
-  }
-  for (const expected of unique.values()) {
-    const found = await preprodFetcher.fetchUTxOs(
-      expected.input.txHash,
-      expected.input.outputIndex,
-    );
+  const found = await preprodFetcher.fetchAddressUTxOs(payer.changeAddress);
+  for (const expected of [...payer.utxos, ...payer.collateral]) {
     const actual = found.find(
       ({ input }) =>
         input.txHash === expected.input.txHash &&

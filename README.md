@@ -107,6 +107,29 @@ just test-integration
 
 ## Frontend
 
+The browser-safe real SDK is exported as `HttpProtocolSDK` from `sdk/httpProtocolSdk.ts`.
+Instantiate it with the backend origin in the live-service adapter. Keep both
+origins on the same site for the HttpOnly session cookie (for local development
+use `localhost` consistently). The demo still uses its existing simulated SDK.
+
+### Protocol SDK verification
+
+`just build` compiles the full stack. `CARDANO_INIT_REQUIRE_DEVNET=1 just test-integration`
+runs the disposable Yaci chain and requires it to start successfully. The backend
+integration test launches Settings, generates and funds three throwaway wallets,
+logs in through CIP-30, checks document access, activates a position, pays an
+installment, transfers the position and settles the remaining installment as the
+new holder. This local test uses tADA and requires no account or API key.
+
+To repeat the flow on Preprod, configure a Demeter Preprod key locally as
+`DEMETER_API_KEY`, an existing Settings deployment JSON as
+`PROTOCOL_SETTINGS_FILE` (or use the default `off-chain/settings.json`),
+and the tUSD policy ID plus hex asset name as `PAYMENT_ASSET_ID`.
+The buyers need both tUSD for payments and test ADA for fees, minimum ADA
+and a separate collateral UTxO. The backend uses wallet witnesses and does
+not require participant mnemonics. Settings administration is a separate
+operation signed by the Settings operator's test wallet.
+
 `frontend/` is the Vite + React + TypeScript app for the eight MVP flows: wallet login, offers, activation, positions, installment payments, and private cessions. It talks only to `ProtocolSDK` and a `WalletAdapter`. Shared types come from `sdk/types.ts` and `sdk/protocol.ts`.
 
 ```bash

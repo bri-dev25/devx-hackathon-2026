@@ -15,7 +15,7 @@ import type { JsonRepository } from "../store/jsonRepository.js";
 import type { ProtocolState } from "../store/schema.js";
 import { agreementHashV1 } from "./canonicalAgreement.js";
 
-type StoredOffer = Omit<Offer, "allowedActions">;
+export type StoredOffer = Omit<Offer, "allowedActions">;
 
 type OfferOptions = {
   asset: Asset;
@@ -224,6 +224,7 @@ function project(offer: StoredOffer, session: Session): Offer {
     if (offer.buyerAddress === session.address) actions.push("START_ACTIVATION");
     if (offer.developerAddress === session.address) actions.push("CANCEL_OFFER");
   }
+  if (offer.status === "ACTIVATING") actions.push("SIGN_ACTIVATION");
   return { ...structuredClone(offer), allowedActions: actions };
 }
 

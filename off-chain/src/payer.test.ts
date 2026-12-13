@@ -90,12 +90,12 @@ describe("payerSnapshotFromWalletContext", () => {
   it("checks every claimed output against the configured Preprod provider", async () => {
     const payer = payerSnapshotFromWalletContext(context(), address);
     const fetcher = {
-      fetchUTxOs: async () => [...payer.utxos],
+      fetchAddressUTxOs: async () => [...payer.utxos],
     } as never;
     await expect(validatePayerSnapshotOnChain(payer, fetcher)).resolves.toBe(payer);
     await expect(
       validatePayerSnapshotOnChain(payer, {
-        fetchUTxOs: async () => [],
+        fetchAddressUTxOs: async () => [],
       } as never),
     ).rejects.toThrow(/Preprod/);
   });

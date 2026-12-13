@@ -22,6 +22,12 @@ type StoredDocument = DocumentRef & {
   createdAt: string;
 };
 
+export function grantDocumentParticipant(state: ProtocolState, documentId: string, address: string): void {
+  const document = state.documents[documentId] as StoredDocument | undefined;
+  if (!document) throw notFound();
+  if (!document.authorizedAddresses.includes(address)) document.authorizedAddresses.push(address);
+}
+
 export class DocumentService {
   constructor(
     private readonly repository: JsonRepository<ProtocolState>,

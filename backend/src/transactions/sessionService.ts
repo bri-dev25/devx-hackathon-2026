@@ -12,6 +12,7 @@ import type {
 import { ProtocolErrorImpl } from "../errors.js";
 import type { JsonRepository } from "../store/jsonRepository.js";
 import type { ProtocolState } from "../store/schema.js";
+import type { ActivationRecord, PositionOutput } from "./activation.js";
 
 export type WitnessMergeResult = {
   tx: string;
@@ -44,7 +45,7 @@ export type CreateTransactionSessionInput = {
   expiresAt?: Date;
 };
 
-type StoredTransactionSession = Omit<
+export type StoredTransactionSession = Omit<
   TransactionSession,
   "canSign" | "unsignedTxCbor" | "requiredSignatures"
 > & {
@@ -54,6 +55,8 @@ type StoredTransactionSession = Omit<
   requiredKeyHashes: string[];
   requiredSignatures: RequiredSignature[];
   signedKeyHashes: string[];
+  activation?: ActivationRecord;
+  continuation?: { positionId: string; revision: string; output: PositionOutput };
 };
 
 type ServiceOptions = {
@@ -83,6 +86,7 @@ export class TransactionSessionService {
   async create(
     actor: Session,
     input: CreateTransactionSessionInput,
+    persist?: (state: ProtocolState, transaction: StoredTransactionSession) => void,
   ): Promise<TransactionSession> {
     validateCreation(input);
     let actualBodyHash: string;
@@ -100,6 +104,7 @@ export class TransactionSessionService {
     );
     if (existing) {
       assertSamePreparation(existing, input);
+      assertParticipant(existing, actor);
       return project(existing, actor, this.now());
     }
 
@@ -107,6 +112,7 @@ export class TransactionSessionService {
       const concurrent = findByIdempotency(state, input.idempotencyKey);
       if (concurrent) {
         assertSamePreparation(concurrent, input);
+        assertParticipant(concurrent, actor);
         return structuredClone(concurrent);
       }
       const id = this.id();
@@ -142,6 +148,8 @@ export class TransactionSessionService {
         error: null,
         referenceId: input.referenceId,
       };
+      assertParticipant(stored, actor);
+      persist?.(state, stored);
       state.transactionSessions[id] = stored;
       return structuredClone(stored);
     });
@@ -211,6 +219,7 @@ export class TransactionSessionService {
       stored.signedKeyHashes = [...new Set(merged.signedKeyHashes)];
       if (stored.requiredKeyHashes.every((hash) => stored.signedKeyHashes.includes(hash))) {
         stored.status = "READY";
+        stored.txHash = stored.txBodyHash;
       }
       return { stored: structuredClone(stored), expired: false } as const;
     });
@@ -314,7 +323,8 @@ function getStored(
   state: ProtocolState,
   sessionId: string,
 ): StoredTransactionSession {
-  const stored = state.transactionSessions[sessionId] as
+  const stored = (Object.hasOwn(state.transactionSessions, sessionId)
+    ? state.transactionSessions[sessionId] : undefined) as
     | StoredTransactionSession
     | undefined;
   if (!stored) {
