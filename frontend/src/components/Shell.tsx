@@ -33,7 +33,7 @@ function Public() {
       <div className="chrome">
         <div className="chrome-inner">
           <header className="topbar">
-            <NavLink to="/" className="brand">
+            <NavLink to="/app" className="brand">
               <span className="brand-mark">
                 <Icon name="building" size={20} />
               </span>
@@ -71,7 +71,7 @@ function Workspace() {
   return (
     <div className="layout">
       <aside className="sidebar">
-        <NavLink to="/" className="brand">
+        <NavLink to="/app" className="brand">
           <span className="brand-mark">
             <Icon name="building" size={20} />
           </span>

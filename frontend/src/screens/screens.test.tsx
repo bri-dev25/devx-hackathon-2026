@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -34,6 +37,18 @@ describe("demo screens", () => {
     expect(document.body.textContent).not.toMatch(/1111111111|mock_/);
   }, 20000);
 
+
+
+  it("sends every environment switch into the app, never to the landing", () => {
+    // "/" is the landing now. While these targeted it, "continue with the
+    // example" dropped the visitor back on the marketing page.
+    const context = readFileSync(path.join(process.cwd(), "src/app/AppContext.tsx"), "utf8");
+    const mode = readFileSync(path.join(process.cwd(), "src/app/mode.ts"), "utf8");
+    expect(mode).toContain('export const APP_ROUTE = "/app"');
+    expect(context).toContain('enterDemo: () => openMode("demo", APP_ROUTE)');
+    expect(context).toContain('exitDemo: () => openMode("live", APP_ROUTE)');
+    expect(context).not.toContain(String.raw`openMode("demo", "/")`);
+  });
 
   it("serves the Andiamo landing at the root", async () => {
     await boot("/");

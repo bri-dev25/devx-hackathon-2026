@@ -515,7 +515,9 @@ function Shell({
             <i />
             Cardano Preprod
           </span>
-          {!app.session && app.wallets.length > 0 ? (
+          {/* Sample data signs itself in, so there is nothing to connect there.
+              Offering it would flash a "connect" button on the way in. */}
+          {!app.session && app.mode === "live" && app.wallets.length > 0 ? (
             // Nothing stands in for the visitor's own wallet. Until Lace is
             // connected there is no address and no role to show, so the pill
             // is the action that produces them.

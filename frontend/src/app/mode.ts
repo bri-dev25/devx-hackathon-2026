@@ -29,3 +29,11 @@ export function openMode(mode: AppMode, path = "/"): void {
   url.searchParams.set("mode", mode);
   window.location.assign(url.pathname + url.search);
 }
+
+/**
+ * Where the application lives.
+ *
+ * `/` is the landing. Changing environment has to land on the product, not
+ * send someone back to the marketing page they just came from.
+ */
+export const APP_ROUTE = "/app";

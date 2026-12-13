@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { useApp } from "../app/AppContext";
+import { APP_ROUTE } from "../app/mode";
 import { DEMO_ACTOR_LIST } from "../demo/actors";
 import { readPublicConfig } from "../config";
 import { Banner, Card, ErrorNote, Loading, Page } from "../components/ui";
@@ -189,9 +190,9 @@ function WalletPicker({
  * ("//evil.example") or absolute is discarded in favour of the dashboard.
  */
 function safeNext(raw: string | null): string {
-  if (!raw) return "/";
+  if (!raw) return APP_ROUTE;
   const value = decodeURIComponent(raw);
-  if (!value.startsWith("/") || value.startsWith("//")) return "/";
+  if (!value.startsWith("/") || value.startsWith("//")) return APP_ROUTE;
   return value;
 }
 
