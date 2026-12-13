@@ -1,5 +1,7 @@
 import {
   applyParamsToScript,
+  builtinByteString,
+  outputReference,
   deserializeDatum,
   mConStr0,
   mConStr1,
@@ -309,4 +311,90 @@ export async function buildTransfer(deps: BuilderDeps, input: TransferInput): Pr
 /** Hex for an asset name written as plain text. */
 export function assetNameHex(name: string): string {
   return stringToHex(name);
+}
+
+// --------------------------------------------------------------------------
+// Activation: mint the identifying token and lock the position.
+//
+// The token is minted by the gift-card one-shot policy already in this
+// repository, parameterised by a UTxO the issuer spends in the same
+// transaction. Spending that UTxO can only happen once, so the token — and
+// therefore the position — cannot be created twice.
+// --------------------------------------------------------------------------
+
+export type IdPolicyInput = {
+  /** Asset name of the position token, hex. */
+  positionIdHex: string;
+  /** The seed UTxO the mint consumes; spent here, never again. */
+  seedTxHash: string;
+  seedOutputIndex: number;
+};
+
+/** The one-shot policy script and id for a given seed UTxO. */
+export function identifyingPolicy(input: IdPolicyInput): { scriptCbor: string; policyId: string } {
+  const compiled = findValidator(bundledBlueprint as Blueprint, "gift_card.mint");
+  const scriptCbor = applyParamsToScript(
+    compiled,
+    [
+      builtinByteString(input.positionIdHex),
+      outputReference(input.seedTxHash, input.seedOutputIndex),
+    ],
+    "JSON",
+  );
+  return { scriptCbor, policyId: resolveScriptHash(scriptCbor, LANGUAGE_VERSION) };
+}
+
+export type ActivateInput = IdPolicyInput & {
+  /** The opening state. `positionIdHex` must match the token being minted. */
+  state: Omit<PositionState, "positionIdHex">;
+  /** The issuer's wallet: spends the seed UTxO, pays the fee, takes the change. */
+  changeAddress: string;
+  utxos: UTxO[];
+  scriptLovelace?: string;
+};
+
+export type ActivateResult = {
+  txHex: string;
+  policyId: string;
+  scriptAddress: string;
+  state: PositionState;
+};
+
+/**
+ * Create a position on chain.
+ *
+ * Mints exactly one identifying token and locks it at the position script
+ * with the opening datum. From here every move is the validator's business.
+ */
+export async function buildActivate(
+  deps: BuilderDeps,
+  input: ActivateInput,
+): Promise<ActivateResult> {
+  const { scriptCbor: policyCbor, policyId } = identifyingPolicy(input);
+  const { address } = positionScripts(policyId, deps.networkId ?? 0);
+  const state: PositionState = { ...input.state, positionIdHex: input.positionIdHex };
+  const lovelace = input.scriptLovelace ?? "2000000";
+
+  const seed = input.utxos.find(
+    (u) => u.input.txHash === input.seedTxHash && u.input.outputIndex === input.seedOutputIndex,
+  );
+  if (!seed) throw new Error("El UTxO semilla no está entre los de la billetera.");
+
+  const tx = newBuilder(deps.provider);
+  await tx
+    .txIn(seed.input.txHash, seed.input.outputIndex, seed.output.amount, seed.output.address)
+    .mintPlutusScriptV3()
+    .mint("1", policyId, input.positionIdHex)
+    .mintingScript(policyCbor)
+    .mintRedeemerValue(mConStr0([]))
+    .txOut(address, [
+      { unit: "lovelace", quantity: lovelace },
+      { unit: `${policyId}${input.positionIdHex}`, quantity: "1" },
+    ])
+    .txOutInlineDatumValue(positionDatum(state))
+    .changeAddress(input.changeAddress)
+    .selectUtxosFrom(input.utxos)
+    .complete();
+
+  return { txHex: tx.txHex, policyId, scriptAddress: address, state };
 }
